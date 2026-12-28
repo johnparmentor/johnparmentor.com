@@ -32,7 +32,7 @@ class Page(HTMLParser):
                     assert key == "href" and url.scheme == "https"
                     assert url.netloc in {"www.linkedin.com", "github.com", "johnparmentor.com"}
                 else:
-                    assert value in ("/", "./", "/#work", "/sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
+                    assert value in ("/", "./", "/#work", "/#sentinel", "/sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
 
 
 for name in ("index.html", "404.html", "resume.html", "sentinel.html"):
@@ -44,9 +44,13 @@ for name in ("index.html", "404.html", "resume.html", "sentinel.html"):
     if name == "index.html":
         assert {"budget", "limit", "amount", "result", "sentinel"} <= page.ids
     if name == "sentinel.html":
-        assert {"spectrum", "waterfall", "occupancy", "events", "find", "findings", "compare", "comparison"} <= page.ids
+        assert {"spectrum", "waterfall", "occupancy", "events", "find", "findings", "compare", "comparison", "toResearch", "studies", "caseTime", "casePlot", "caseExport", "toReplay"} <= page.ids
         assert not {"file", "load", "demo"} & page.ids
-        assert "SentinelRecording.decode" not in (root / "sentinel.js").read_text(encoding="utf-8")
+        script = (root / "sentinel.js").read_text(encoding="utf-8")
+        assert "const ResearchData = " in script and "synthetic-research-v1" in script
+        assert "<body data-study>" in (root / name).read_text(encoding="utf-8")
+        for token in ("SentinelRecording.decode", "fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "file.text()", "sentinel.local"):
+            assert token not in script
 
 headers = (root / "_headers").read_text(encoding="utf-8")
 for directive in ("default-src 'none'", "frame-ancestors 'none'", "script-src 'self'", "nosniff"):

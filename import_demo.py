@@ -1,9 +1,9 @@
-"""Regenerate only the static replay from a reviewed SENTINEL revision."""
+"""Regenerate only the synthetic research dashboard from a reviewed SENTINEL revision."""
 from pathlib import Path
 import subprocess
 import sys
 
-revision = "8cd33a49f708e913cab791c49eea5e9e009508dc"
+revision = "843b8476bd03b764b0519fad6026b6ebb1622353"
 site = Path(__file__).parent / "site"
 
 
@@ -24,19 +24,20 @@ def write(name, content):
     (site / name).write_bytes(content.encode("utf-8"))
 
 
-scripts = ["replay", "events", "anomalies", "occupancy", "compare", "comparison", "history", "dashboard"]
+scripts = ["replay", "events", "anomalies", "occupancy", "compare", "comparison", "history", "dashboard", "research-data", "research"]
 html = read("index.html").replace("mark.svg", "sentinel.svg").replace("style.css", "sentinel.css")
+html = html.replace("<body>", "<body data-study>")
 start = html.index('    <input id="file"')
 end = html.index("  </div>", start)
 html = (html[:start] + '    <button id="find" aria-haspopup="dialog">Anomalies</button>\n'
         '    <button id="compare" aria-haspopup="dialog">Compare</button>\n'
-        '    <span>Explore bursts and changes over time</span>\n' + html[end:])
+        '    <span>Separate two-minute simulation</span>\n' + html[end:])
 for name in ["recording", *scripts]:
     html = html.replace(f'  <script defer src="{name}.js"></script>\n', "")
 html = html.replace("</head>", '  <script defer src="sentinel.js"></script>\n</head>')
-html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s projects" href="/#work">')
+html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s SENTINEL project" href="/#sentinel">')
 html = html.replace("SENTINEL</div>", "SENTINEL</a>")
-html = html.replace("</body>", '<footer class="project"><a href="/#work">← John Armentor</a>'
+html = html.replace("</body>", '<footer class="project"><a href="/#sentinel">← John Armentor</a>'
                     ' · <a href="https://github.com/johnparmentor/sentinel">SENTINEL source ↗</a></footer>\n</body>')
 write("sentinel.html", html)
 write("sentinel.svg", read("mark.svg"))

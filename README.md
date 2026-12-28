@@ -1,6 +1,6 @@
 # johnparmentor.com
 
-My résumé, a synthetic SENTINEL spectrum dashboard and an interactive example of memory use during a rolling update. The example uses fixed numbers and runs in the browser. It has no connection to a live deployment.
+My résumé, a synthetic SENTINEL research dashboard with four minute-by-minute signal studies and a separate spectrum replay and an interactive example of memory use during a rolling update. The example uses fixed numbers and runs in the browser. It has no connection to a live deployment.
 
 ## Local preview
 

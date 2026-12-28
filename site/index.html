@@ -43,10 +43,10 @@
 </article>
 <article id="sentinel">
 <div class="row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 31h6l3-13 4 13 6-26 5 26 4-18 3 18h5"/></svg><span class="meta">SENTINEL · Python · JavaScript · SDR</span></div>
-<h3>Which signals stand out?</h3>
-<p>I built SENTINEL to see when a signal appears, how long it lasts and where the receiver missed a measurement. A Raspberry Pi reads power from a USB radio. My private dashboard shows those readings as a waterfall, with frequency across the screen and time running down it.</p>
-<p>A steady station can be loud all day. A brief burst on a quiet frequency might be more interesting. In the two-minute simulation, open <strong>Compare</strong> and choose <strong>New candidates</strong>. Select a peak and follow the drifting tone in the waterfall. It’s an example of how a familiar signal can appear on a new frequency. The demo runs in your browser and has no connection to my receiver.</p>
-<div class="links"><a href="/sentinel">Open dashboard →</a><a href="https://github.com/johnparmentor/sentinel">View source ↗</a><a href="https://github.com/johnparmentor/sentinel/blob/main/ROADMAP.md">Roadmap ↗</a></div>
+<h3>Why does a quiet frequency suddenly stand out?</h3>
+<p>I built SENTINEL to find changes in radio activity. A USB receiver on my Raspberry Pi measures power across 256 frequency bins. I compare each bin with its own history and keep track of missing readings so an outage can’t masquerade as silence.</p>
+<p>Try the <strong>Sudden burst</strong> and <strong>Steady carrier</strong> examples. The louder signal gets no anomaly rank. Then compare two repeating patterns to see why one missing minute matters. I ran an hour of synthetic data through the same analysis code I use on the Pi. The public dashboard runs in your browser with no access to my receiver.</p>
+<div class="links"><a href="/sentinel">Explore signal research →</a><a href="https://github.com/johnparmentor/sentinel">View source ↗</a><a href="https://github.com/johnparmentor/sentinel/blob/main/ROADMAP.md">Roadmap ↗</a></div>
 </article>
 </div>
 </section>
