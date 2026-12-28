@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 root = Path(__file__).parent / "site"
-files = {"architecture.css", "home.js", "anchorholt.html", "reader.html", "reader.js", "resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
+files = {"_redirects", "architecture.css", "home.js", "anchorholt.html", "reader.html", "reader.js", "resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
 assert {p.name for p in root.iterdir()} == files
 assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
 
@@ -59,7 +59,7 @@ class Page(HTMLParser):
                     assert key == "href" and url.scheme == "https"
                     assert url.netloc in {"www.linkedin.com", "github.com", "johnparmentor.com"}
                 else:
-                    assert value in ("/", "./", "/#work", "/#sentinel", "/sentinel", "index.html#work", "index.html#sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
+                    assert value in ("/", "./", "/#work", "/#sentinel", "/sentinel", "index.html#work", "index.html#sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers", "_redirects"}}
 
 
 def check_reader():
@@ -121,3 +121,5 @@ for name in sorted(f for f in files if f.endswith(".html")):
 headers = (root / "_headers").read_text(encoding="utf-8")
 for directive in ("default-src 'none'", "frame-ancestors 'none'", "script-src 'self'", "nosniff"):
     assert directive in headers
+
+assert (root / "_redirects").read_text(encoding="utf-8") == '/case-study / 301\n/case-study.html / 301\n'
