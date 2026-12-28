@@ -43,3 +43,10 @@ h3{font-size:11pt}
 article+article{margin-top:9pt}
 li+li{margin-top:3pt}
 }
+
+#skills dl { margin: 0 }
+#skills dl div { padding: 12px 0; border-bottom: 1px solid #463a2b }
+#skills dt { color: #f5e9d3; font-weight: 600 }
+#skills dd { margin: 4px 0 0 }
+@media print { #skills { display: none } }
+@media screen and (max-width: 390px) { nav { font-size: 13px; gap: 6px } }

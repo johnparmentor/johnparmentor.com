@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 root = Path(__file__).parent / "site"
-files = {"resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
+files = {"home.js", "anchorholt.html", "reader.html", "reader.js", "resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
 assert {p.name for p in root.iterdir()} == files
 assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
 
@@ -59,17 +59,50 @@ class Page(HTMLParser):
                     assert key == "href" and url.scheme == "https"
                     assert url.netloc in {"www.linkedin.com", "github.com", "johnparmentor.com"}
                 else:
-                    assert value in ("/", "./", "/#work", "/#sentinel", "/sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
+                    assert value in ("/", "./", "/#work", "/#sentinel", "/sentinel", "index.html#work", "index.html#sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
 
 
-for name in ("index.html", "404.html", "resume.html", "sentinel.html"):
+def check_reader():
+    script = (root / "reader.js").read_text(encoding="utf-8")
+    assert script.endswith((root.parent / "reader.js").read_text(encoding="utf-8"))
+    cases = json.loads(script.split("const captures = ", 1)[1].split(";\n", 1)[0])
+    assert set(cases) == {"current", "valid", "markup", "field", "malformed", "oversize", "missing", "mismatch"}
+    for key, case in cases.items():
+        good = key in {"current", "valid", "markup", "mismatch"}
+        for path in ("Validate", "Ready", "Page"):
+            assert case[path]["Status"] == (200 if good else 503)
+            assert case[path]["Headers"]["Cache-Control"] == ["no-store"]
+        assert case["Validate"] == case["Ready"]
+        if good:
+            digest = hashlib.sha256(case["Bundle"].encode()).hexdigest()
+            assert case["Ready"]["Body"].strip() == digest
+            assert (digest == case["Expected"]) == (key != "mismatch")
+        else:
+            assert case["Validate"]["Body"] == "unavailable\n"
+    assert cases["oversize"]["Bytes"] == 524289 and cases["missing"]["Bytes"] == 0
+    assert "&lt;strong&gt;" in cases["markup"]["Page"]["Body"]
+
+
+for name in sorted(f for f in files if f.endswith(".html")):
     page = Page()
     page.feed((root / name).read_text(encoding="utf-8"))
     page.close()
     assert page.headings == 1
     assert page.targets <= page.ids
     if name == "index.html":
-        assert {"inputs", "overlap", "stopFirst", "result", "plot", "report", "sentinel"} <= page.ids
+        assert {"work", "sentinel"} <= page.ids
+        assert not {"lab", "skills", "planner", "reader"} & page.ids
+        landing = (root / name).read_text(encoding="utf-8")
+        for project in ("anchorholt", "reader", "sentinel", "resume"):
+            assert f'href="{project}.html"' in landing
+        assert "download" not in landing
+    if name == "resume.html":
+        assert "skills" in page.ids
+    if name == "reader.html":
+        assert {"scenario", "advance", "rollback", "response", "preview", "capture"} <= page.ids
+        check_reader()
+    if name == "anchorholt.html":
+        assert {"inputs", "overlap", "stopFirst", "result", "plot", "report"} <= page.ids
         check_preflight()
     if name == "sentinel.html":
         assert {"spectrum", "waterfall", "occupancy", "events", "find", "findings", "compare", "comparison", "toResearch", "studies", "caseTime", "casePlot", "caseExport", "toReplay"} <= page.ids

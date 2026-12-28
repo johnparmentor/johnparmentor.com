@@ -1,15 +1,16 @@
 # johnparmentor.com
 
-[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé and two interactive projects.
+[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé and three interactive projects.
 
 - [SENTINEL](https://johnparmentor.com/sentinel) explores four synthetic signal histories and a separate spectrum replay.
-- [Anchorholt](https://johnparmentor.com/#lab) compares overlap and stop-first updates across CPU, memory, tasks and scratch space. The browser selects a precomputed CLI comparison for each synthetic host and candidate pair.
+- [Anchorholt](https://johnparmentor.com/anchorholt) compares overlap and stop-first updates across CPU, memory, tasks and scratch space. The browser selects a precomputed CLI comparison for each synthetic host and candidate pair.
+- [Anchorholt Reader](https://johnparmentor.com/reader) replays captured Go responses for seven staged documentation bundles. Verification, promotion and rollback are simulated.
 
 ## Local preview
 
 Run `python -m http.server 8080 --bind 127.0.0.1 --directory site` and open http://127.0.0.1:8080/. The preview server does not apply Cloudflare Pages headers.
 
-Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. Edit the public dashboard layout in `dashboard.css` and the shared canvas and stylesheet palette in `import_demo.py` before regenerating. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves sentinel.html at /sentinel. For local HTTP preview open /sentinel.html.
+Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. Edit the public dashboard layout in `dashboard.css` and the shared canvas and stylesheet palette in `import_demo.py` before regenerating. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves the project pages at /sentinel, /anchorholt and /reader. Local HTTP previews use the corresponding .html URLs. The homepage redirects old #lab and #skills bookmarks.
 
 ## Anchorholt preflight
 
@@ -17,13 +18,19 @@ Edit `preflight.js` for the UI. Run `python -ISB build_preflight.py ../pi-platfo
 
 To reproduce an individual result, expand the report, download both JSON inputs and run the displayed command in the linked Anchorholt revision. The chart uses the API reservation alone during a stop-first interruption. Anchorholt reports both strategy peaks and uses overlap for the exit code.
 
+## Reader validation lab
+
+With Linux, Python and Go 1.27 installed, run `python3 -ISB build_reader.py ../anchorholt-reader` (optionally append an absolute Go executable path). On Windows the script invokes Linux tools in the default WSL distribution. Git supplies the pinned module, handler and upstream tests. The build adds `capture_test.go` to a temporary copy, runs the Go tests and bundles the captures with `reader.js` as `site/reader.js`. No socket, live server or real documentation is needed.
+
+The harness exercises /validate while confirming /ready and / still serve the original edition. It then captures /ready and / with each fixture isolated as current. The oversized input stores its trailing padding by byte count. Compare the valid, embedded markup and unexpected digest cases. Only the first two should reach promotion. The lab uses fixed reference digests and does not authenticate publishers.
+
 ## Checks and release
 
-Run `python -ISB test_site.py` and `node --check site/site.js`. Check that the overlap deficit scenario reports an 84 MiB shortfall and stop-first fits with interruption. Exact fit should pass and multiple limits should refuse both strategies. Edit site/resume.html and site/resume.css together. Open /resume.html in Chromium, print to PDF with headers and footers off and save the single Letter page as site/John-Armentor-Resume.pdf. Check the links and text before committing.
+Run `python -ISB test_site.py` and `node --check` on each published script. Check that the overlap deficit scenario reports an 84 MiB shortfall and stop-first fits with interruption. Exact fit should pass and multiple limits should refuse both strategies. The on-screen skills section is excluded from the one-page PDF. For changes to the printed résumé, edit site/resume.html and site/resume.css together. Open /resume.html in Chromium, print to PDF with headers and footers off and save the single Letter page as site/John-Armentor-Resume.pdf. Check the links and text before committing.
 
 Merge reviewed changes to `main`. GitHub Actions runs **Website / Site checks**. A separate publisher checks the successful revision and uploads approved files from `site/` through Cloudflare Pages Direct Upload. Review changes to the file list, workflow and response headers with the publisher configuration.
 
-Verify the HTML résumé and PDF, both interactive examples, HTTPS, response headers, the `www` redirect and a missing route returning HTTP 404.
+Verify the HTML résumé and PDF, all three interactive examples, HTTPS, response headers, the `www` redirect and a missing route returning HTTP 404.
 
 ## Roadmap
 
