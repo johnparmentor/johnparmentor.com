@@ -8,6 +8,7 @@
   <link rel="icon" href="sentinel.svg">
   <link rel="stylesheet" href="sentinel.css">
   <link rel="stylesheet" href="architecture.css">
+  <meta name="description" content="SENTINEL finds unusual bursts in radio activity recorded on a Raspberry Pi. Explore a simulated hour and see how gaps in reception affect the results.">
   <script defer src="sentinel.js"></script>
 </head>
 <body data-study>
@@ -20,7 +21,7 @@
 <main class="wrap lab">
   <div class="lab-kicker">Synthetic study <span>01 Jan 2026 · 12:00–13:00 UTC</span></div>
   <div role="heading" aria-level="1" id="studyTitle" tabindex="-1">Which signals changed?</div>
-  <p>I monitor radio activity with a Raspberry Pi and a USB radio. Explore a synthetic hour here. <a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a></p>
+  <p>A steady signal can be the loudest thing on the dial all day. In this simulated hour, select a frequency to see how it compares with its own recent history. <a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a></p>
   <div class="bench">
     <section class="panel tracks" aria-label="Four synthetic frequencies">
       <div class="lab-head"><h2>Activity by minute</h2><span>98–100 MHz</span></div>
@@ -232,7 +233,8 @@
 </div>
 <section class="wrap engineering" id="engineering" aria-labelledby="design-title">
 <h2 id="design-title">How SENTINEL works</h2>
-<p>I run a receive-only monitor on a Raspberry Pi with a USB software-defined radio. The Pi collects power readings continuously, even when the viewer is closed. The public study uses the same analysis code on generated inputs.</p>
+<p>A live waterfall shows me how signal strength changes across the band as I watch. For an overnight recording, I want to know which few minutes are worth a closer look. A single power threshold can flag a strong station all night and miss a brief burst on a quieter frequency.</p>
+<p>My Raspberry Pi keeps measuring signal strength with a USB radio even when I close the viewer. SENTINEL ranks changes against each frequency’s recent history. I can jump to a peak and check whether the radio was listening long enough to call it a pattern. This demo runs the same analysis on simulated readings.</p>
 <figure>
 <figcaption>Architecture / Two independent data paths</figcaption>
 <p class="path-label">Private monitor</p>
@@ -250,7 +252,7 @@
 </figure>
 <h3>Engineering decisions</h3>
 <dl class="decisions">
-<div><dt>Change vs. loudness</dt><dd>A steady carrier can be the loudest signal in the band and still tell me little about what changed. I compare each bin with its own history. The median gives a baseline that resists isolated bursts. The median absolute deviation tells me how much variation is typical for that bin.</dd></div>
+<div><dt>Spot a burst on a quiet frequency</dt><dd>For each frequency bin, I use the median of earlier readings as the baseline. A single burst barely moves it. The median absolute deviation measures the usual variation, so a rise that stands out on a quiet frequency might be routine on a noisy one.</dd></div>
 <div><dt>Missing observations</dt><dd>Counting a missed reading as silence would make the next pulse look like a fresh start. In <strong>Interrupted pattern</strong>, inspect 12:25 UTC. The gap breaks the sequence because I can’t establish whether the signal stopped.</dd></div>
 <div><dt>What the radio measures</dt><dd>I store relative power, without audio or raw radio samples. I keep one day of per-second readings and seven days of summaries. That lets me review changes, but I can’t identify a transmitter from a peak. The public replay uses a separate two-minute simulation and has no path to the receiver.</dd></div>
 </dl>
