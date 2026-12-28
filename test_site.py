@@ -44,7 +44,9 @@ for name in ("index.html", "404.html", "resume.html", "sentinel.html"):
     if name == "index.html":
         assert {"budget", "limit", "amount", "result", "sentinel"} <= page.ids
     if name == "sentinel.html":
-        assert {"spectrum", "waterfall", "occupancy", "events"} <= page.ids
+        assert {"spectrum", "waterfall", "occupancy", "events", "find", "findings"} <= page.ids
+        assert not {"file", "load", "demo"} & page.ids
+        assert "SentinelRecording.decode" not in (root / "sentinel.js").read_text(encoding="utf-8")
 
 headers = (root / "_headers").read_text(encoding="utf-8")
 for directive in ("default-src 'none'", "frame-ancestors 'none'", "script-src 'self'", "nosniff"):
