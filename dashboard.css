@@ -1,0 +1,86 @@
+
+/* Public SENTINEL dashboard. Appended to the pinned styles by import_demo.py. */
+body { accent-color: var(--signal) }
+.brand { color: inherit; text-decoration: none; font-weight: 500; letter-spacing: .22em }
+.brand:hover, .project a, summary { color: var(--signal) }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px }
+.project {
+  justify-content: center;
+  gap: 16px;
+  border-top: 1px solid var(--edge);
+  margin: 0;
+  padding: 18px;
+  font: 13px var(--mono);
+}
+.project a { text-underline-offset: 4px }
+.panel, dialog, select, button, .zoom, .zoom button, .stats, .mode, .pair div,
+#play, .scale span, .switch, .switch::after { border-radius: 0 }
+button, select, .mode, .meta, .unit, .metrics, #tracking, .recording, #facts dt {
+  font-family: var(--mono);
+}
+button:hover, select:hover { border-color: var(--signal) }
+#toReplay, #toResearch, #caseNext {
+  font: bold 13px/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 10px 15px;
+}
+#toReplay, #caseNext { color: var(--bg); background: var(--signal); border-color: transparent }
+#toReplay:hover, #caseNext:hover { background: #ffd79b }
+#toResearch { border-color: var(--signal) }
+#studyTitle, h1 {
+  font-family: Arial, sans-serif;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: -.025em;
+}
+#studyTitle { font-size: clamp(26px, 3.3vw, 46px); margin: 12px 0 }
+.lab-kicker, .mode, #caseRank, #tracking { text-transform: uppercase; letter-spacing: .08em }
+.lab-kicker::before { content: ""; width: 32px; height: 2px; background: var(--signal) }
+.lab { position: relative; isolation: isolate; padding-top: 38px }
+.lab::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 46%;
+  height: 201px;
+  z-index: -1;
+  background: url(stack.svg) right bottom / min(115%, 510px) auto no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 50%, black 89%, transparent);
+}
+.lab > p:first-of-type { max-width: 58%; margin-bottom: 28px }
+.lab-head h2, .toolbar h2 { font-weight: 500; letter-spacing: .02em }
+.lab-head h2::before { font: 13px var(--mono); color: var(--signal); margin-right: 12px }
+.tracks h2::before { content: "/ 01" }
+.evidence h2::before { content: "/ 02" }
+#studies button { font-family: inherit }
+#studies button[aria-pressed=true], .track[aria-pressed=true] {
+  box-shadow: inset 3px 0 var(--signal);
+  border-color: var(--signal);
+}
+#facts dd { color: #f5e9d3 }
+#caseTime { cursor: ew-resize }
+#caseReadout { border-left: 2px solid var(--signal); padding-left: 12px }
+.lab details { padding: 16px 0; border-block: 1px solid var(--edge) }
+.lab summary { font: 15px var(--mono) }
+@media (max-width: 960px) {
+  .lab { padding-top: 24px }
+  .lab::before { height: 154px; background-size: 115% auto }
+  .lab > p:first-of-type { max-width: 62% }
+}
+@media (max-width: 720px) {
+  .lab::before { display: none }
+  .lab > p:first-of-type { max-width: none; margin-bottom: 18px }
+  .lab-kicker { letter-spacing: .02em; gap: 6px }
+  .lab-kicker::before { display: none }
+  #toReplay, #toResearch, #caseNext { font-size: 12px; padding: 8px }
+  .mode { letter-spacing: 0; text-transform: none }
+  .lab-head h2::before { margin-right: 6px; font-size: 11px }
+}
+
+@media (max-width: 420px) {
+  .recording { gap: 6px; font-size: 12px }
+  .recording button, #toResearch { flex: 1; padding: 9px 4px; font-size: 12px }
+  .recording > span { width: 100% }
+  .project { gap: 6px; padding-inline: 0; font-size: 12px }
+}

@@ -885,10 +885,10 @@ globalThis.SentinelComparison = {
         hi = Math.ceil(max);
       const x = (j) => base + ((right - base) * (j + 0.5)) / n;
       const y = (v) => bottom - ((v - lo) * (bottom - top)) / (hi - lo);
-      c.fillStyle = "#090e16";
+      c.fillStyle = "#100f0d";
       c.fillRect(base, top, right - base, bottom - top);
       for (const tick of [lo, (lo + hi) / 2, hi]) {
-        line(c, base, y(tick), right, y(tick), "#253141");
+        line(c, base, y(tick), right, y(tick), "#463a2b");
         text(c, String(tick), base - 5, y(tick), "right");
       }
       for (let k = 0; k <= 4; k++)
@@ -901,7 +901,7 @@ globalThis.SentinelComparison = {
         );
       bins.forEach((s, j) => {
         if (s.kind === "insufficient") {
-          c.fillStyle = "#c28c43";
+          c.fillStyle = "#ff816c";
           c.fillRect(
             x(j) - (right - base) / n / 2,
             top,
@@ -909,7 +909,7 @@ globalThis.SentinelComparison = {
             bottom - top,
           );
         } else if (s.hits) {
-          c.fillStyle = "#69efd229";
+          c.fillStyle = "#f4ac5829";
           c.fillRect(
             x(j) - (right - base) / n / 2,
             top,
@@ -919,8 +919,8 @@ globalThis.SentinelComparison = {
         }
       });
       for (const [field, color] of [
-        ["beforeMax", "#99b5fc"],
-        ["afterMax", "#69efd2"],
+        ["beforeMax", "#a6c6dd"],
+        ["afterMax", "#f4ac58"],
       ]) {
         c.fillStyle = color;
         bins.forEach((s, j) => {
@@ -1149,10 +1149,10 @@ globalThis.SentinelHistory = {
       distribution = $("distribution"),
       map = $("map"),
       trace = $("trace");
-    const mint = "#69efd2",
-      amber = "#ffc46b",
-      grid = "#27394e",
-      purple = "#ab9aff";
+    const mint = "#f4ac58",
+      amber = "#ff816c",
+      grid = "#463a2b",
+      purple = "#c0ce90";
     const pct = (r) => (r === null ? "No data" : (r * 100).toFixed(1) + "%");
     const seconds = (i) => (i * stepMs) / 1000;
     let frame, bin, data, spans;
@@ -1199,7 +1199,7 @@ globalThis.SentinelHistory = {
       const db = (v) => top + ((ceiling - v) * height) / (ceiling - floor);
       const frequency = el === distribution;
       const ticks = width < 520 ? 4 : 8;
-      c.fillStyle = el === map ? "#182844" : "#0b121e";
+      c.fillStyle = el === map ? "#584e41" : "#100f0d";
       c.fillRect(left, top, width, height);
       const low = hz(0) / 1e6,
         span = (hz(bins) - hz(0)) / 1e6;
@@ -1289,16 +1289,16 @@ globalThis.SentinelHistory = {
           }
           const begin = i;
           while (i < end && (!frames[i] || (el === trace && frames[i][bin] === null))) i++;
-          c.fillStyle = el === map ? "#cb8846" : "#744828";
+          c.fillStyle = el === map ? "#ff816c" : "#512822";
           c.fillRect(t(begin), top, t(i) - t(begin), height);
         }
         const cursor = t(frame + 0.5);
-        line(c, cursor, top, cursor, bottom, "#ecf7ff");
+        line(c, cursor, top, cursor, bottom, "#f5e9d3");
         if (frames[frame]?.[bin] != null) {
           const yy = el === map ? y(bin + 0.5) : db(frames[frame][bin]);
           c.beginPath();
           c.arc(cursor, yy, 4, 0, Math.PI * 2);
-          c.fillStyle = "#101824";
+          c.fillStyle = "#191610";
           c.fill();
           c.lineWidth = 2;
           c.strokeStyle = "white";
@@ -1484,7 +1484,7 @@ function mount(input, switchTo) {
     history = 30000 / stepMs;
   let floor = -110,
     ceiling = -20;
-  const colors = ["#74ebd5", "#ffbe72", "#b69aff", "#78bcff"];
+  const colors = ["#f4ac58", "#d3adec", "#c0ce90", "#a6c6dd"];
   const labels = ["Steady carrier", "Wide burst", "Drifting tone", "Periodic beacon"];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const hz = (bin) => lowHz + bin * binHz;
@@ -1548,13 +1548,13 @@ function mount(input, switchTo) {
   const pixels = samples.getContext("2d");
   const bitmap = pixels.createImageData(bins, count);
   const palette = [
-    [16, 21, 48],
-    [37, 54, 133],
-    [80, 99, 210],
-    [35, 157, 226],
-    [57, 237, 207],
-    [255, 234, 133],
-    [255, 244, 203],
+    [16, 15, 13],
+    [57, 34, 27],
+    [113, 53, 31],
+    [173, 80, 37],
+    [232, 131, 50],
+    [255, 197, 103],
+    [255, 245, 216],
   ];
   frames.forEach((row, i) => {
     if (row) {
@@ -1601,7 +1601,7 @@ function mount(input, switchTo) {
     c.lineWidth = width;
     c.stroke();
   }
-  function text(c, value, x, y, align = "center", color = "#9baec4") {
+  function text(c, value, x, y, align = "center", color = "#c5b9a7") {
     c.fillStyle = color;
     c.textAlign = align;
     c.fillText(value, x, y);
@@ -1624,7 +1624,7 @@ function mount(input, switchTo) {
       bottom = top + height;
     const y = (value) => top + (height * (ceiling - value)) / (ceiling - floor);
     const tickCount = w < 310 && state.zoom > 1 ? 1 : w < 500 ? 2 : w < 900 ? 4 : 8;
-    c.fillStyle = "#0b121e";
+    c.fillStyle = "#100f0d";
     c.fillRect(left, top, width, height);
     if (water) {
       const rows = Math.min(state.frame + 1, history);
@@ -1643,32 +1643,32 @@ function mount(input, switchTo) {
       for (let r = 0; r < rows; r++) {
         if (frames[state.frame - r]) continue;
         const yy = top + (r * height) / history;
-        c.fillStyle = "#473429";
+        c.fillStyle = "#512822";
         c.fillRect(left, yy, width, height / history);
         c.save();
         c.beginPath();
         c.rect(left, yy, width, height / history);
         c.clip();
         for (let j = left; j < right - 4; j += 8)
-          line(c, j, yy + height / history, j + 4, yy, "#ffbd6a");
+          line(c, j, yy + height / history, j + 4, yy, "#ff816c");
         c.restore();
       }
       for (let t = 0; t <= 30; t += 10) {
         const yy = top + (t * height) / 30;
         text(c, t ? "−" + t + "s" : "0s", left - 7, yy, "right");
-        line(c, left, yy, right, yy, "#ffffff23");
+        line(c, left, yy, right, yy, "#f5e9d323");
       }
     } else {
       for (let k = 0; k <= 6; k++) {
         const db = Math.round((ceiling - (k * (ceiling - floor)) / 6) * 10) / 10;
         text(c, String(db), left - 7, y(db), "right");
-        line(c, left, y(db), right, y(db), "#233045");
+        line(c, left, y(db), right, y(db), "#463a2b");
       }
     }
     for (let j = 0; j <= tickCount; j++) {
       const b = start + (j * span) / tickCount,
         xx = x(b);
-      line(c, xx, top, xx, bottom, water ? "#ffffff28" : "#233045");
+      line(c, xx, top, xx, bottom, water ? "#f5e9d328" : "#463a2b");
       const val = (hz(b) / 1e6).toFixed(
         measured ? (state.zoom === 1 ? 2 : 4) : state.zoom === 1 ? 0 : 4,
       );
@@ -1693,7 +1693,7 @@ function mount(input, switchTo) {
             if (!Number.isFinite(data[j])) continue;
             const yy = y(data[j]);
             if (fill) {
-              c.fillStyle = "#61eed233";
+              c.fillStyle = "#f4ac5833";
               c.fillRect(x(j), yy, width / span, bottom - yy);
               c.fillStyle = stroke;
             }
@@ -1711,16 +1711,16 @@ function mount(input, switchTo) {
         c.stroke();
         if (fill) {
           const fade = c.createLinearGradient(0, top, 0, bottom);
-          fade.addColorStop(0, "#5bffda72");
-          fade.addColorStop(1, "#48e5c608");
+          fade.addColorStop(0, "#f4ac5872");
+          fade.addColorStop(1, "#f4ac5808");
           c.lineTo(right, bottom);
           c.lineTo(left, bottom);
           c.fillStyle = fade;
           c.fill();
         }
       }
-      if (state.hold) trace(maxima[state.frame], "#ffc46b", false);
-      if (row) trace(row, "#61eed2", true);
+      if (state.hold) trace(maxima[state.frame], "#ff816c", false);
+      if (row) trace(row, "#f4ac58", true);
       signals.forEach((s, i) => {
         const b = s.binAt(state.frame),
           xx = x(b);
@@ -1738,11 +1738,11 @@ function mount(input, switchTo) {
         left + width / 2,
         top + height / 2,
         "center",
-        "#ffc46b",
+        "#ff816c",
       );
     if (row || water) {
       c.setLineDash([4, 4]);
-      line(c, cursor, top, cursor, bottom, "#efffffcd");
+      line(c, cursor, top, cursor, bottom, "#f5e9d3cd");
       if (!water && row[state.bin] !== null) {
         c.setLineDash([]);
         c.beginPath();
@@ -1753,9 +1753,9 @@ function mount(input, switchTo) {
         const label = mhz(state.bin) + " MHz",
           box = c.measureText(label).width + 18;
         const xx = cursor + box + 10 > right ? cursor - box - 9 : cursor + 9;
-        c.fillStyle = "#203e47";
+        c.fillStyle = "#382919";
         c.fillRect(xx, top + 4, box, 22);
-        text(c, label, xx + box / 2, top + 15, "center", "#9cfce9");
+        text(c, label, xx + box / 2, top + 15, "center", "#ffd79b");
       }
     }
     c.restore();
@@ -1795,7 +1795,7 @@ function mount(input, switchTo) {
             ? signals.reduce((total, s) => total + (row[s.binAt(i)] + 105) / 320, 0)
             : 1;
       const height = clamp(v * h, 2, h);
-      c.fillStyle = !row ? "#ffc46b" : i <= state.frame ? "#54c9b7" : "#40536b";
+      c.fillStyle = !row ? "#ff816c" : i <= state.frame ? "#d88e42" : "#63533d";
       c.fillRect(i * size, (h - height) / 2, Math.max(1, size * 0.72), height);
     });
   }
@@ -2045,13 +2045,13 @@ function mount(input, switchTo) {
       const high = Math.max(...values.filter(Number.isFinite));
       values.forEach((value, i) => {
         if (value == null) {
-          c.fillStyle = "#ffc46b";
+          c.fillStyle = "#ff816c";
           c.fillRect(i, 0, 1, 42);
           return;
         }
         const h = Math.max(2, (40 * (value - item.baselineDb)) / (high - item.baselineDb));
         c.fillStyle =
-          i === item.peakFrame ? "#fff" : i >= item.start && i < item.end ? "#69efd2" : "#496985";
+          i === item.peakFrame ? "#fff" : i >= item.start && i < item.end ? "#f4ac58" : "#96866e";
         c.fillRect(i, 42 - h, 1, h);
       });
       button.append(reading, summary, details, plot);
@@ -2317,20 +2317,20 @@ const ResearchData = {"start":1767268800,"cases":[{"active":2,"observed":60,"run
     el.height = h*devicePixelRatio;
     ctx.scale(devicePixelRatio,devicePixelRatio);
     const dx=w/60, bottom=h-24, y=n=>bottom-5-(bottom-13)*n/24;
-    ctx.fillStyle="#090e16";
+    ctx.fillStyle="#100f0d";
     ctx.fillRect(0,0,w,bottom);
     b.trace.forEach((r,i)=>{
-      ctx.fillStyle = !r ? "#ffc46b" : r[0]>=6 ? "#69efd2" : "#506c91";
+      ctx.fillStyle = !r ? "#ff816c" : r[0]>=6 ? "#f4ac58" : "#96866e";
       const top = !r ? 2 : y(r[0]);
       ctx.fillRect(i*dx+dx*.11,top,dx*.78,bottom-top);
     });
-    ctx.strokeStyle="#acbfd3";
+    ctx.strokeStyle="#c5b9a7";
     ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(0,y(6)); ctx.lineTo(w,y(6)); ctx.stroke();
     ctx.setLineDash([]);
     ctx.strokeStyle="white";
     ctx.strokeRect(j*dx+.5,1,dx-1,bottom-1);
-    ctx.fillStyle="#b3c6db"; ctx.font="12px monospace";
+    ctx.fillStyle="#c5b9a7"; ctx.font="12px monospace";
     for (let i=0;i<=60;i+=w<470?15:5) {
       ctx.textAlign = i===0?"left":i===60?"right":"center";
       ctx.fillText(utc(i).slice(11,16),i*dx,h-4);
