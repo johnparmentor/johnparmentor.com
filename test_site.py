@@ -5,13 +5,55 @@ import hashlib
 from html.parser import HTMLParser
 import itertools
 import json
+import runpy
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
 
 root = Path(__file__).parent / "site"
-files = {"_redirects", "architecture.css", "home.js", "anchorholt.html", "reader.html", "reader.js", "resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
+landscape = runpy.run_path(str(root.parent / "build_landscape.py"))
+files = landscape["published"]
 assert {p.name for p in root.iterdir()} == files
 assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
+
+
+def check_landscape():
+    outputs = landscape["build"]()
+    for name, data in outputs.items():
+        assert (root / name).read_bytes() == data, "Rebuild with python -ISB build_landscape.py"
+    svg = ET.fromstring(outputs["stack.svg"])
+    script = outputs["home.js"].decode()
+    manifest = json.loads(script.rsplit("})(", 1)[1].removesuffix(");\n"))
+    hashes = manifest["files"]
+    assert set(hashes) == files - set(outputs) | {"src/landscape.svg.in", "src/landscape.js", "src/build_landscape.py"}
+    # Independently fold the tree by splitting at the largest smaller power of two.
+    def digest(names):
+        if len(names) == 1:
+            name = names[0]
+            return hashlib.sha256(b"\0" + name.encode() + b"\0" + bytes.fromhex(hashes[name])).digest()
+        split = 1 << ((len(names) - 1).bit_length() - 1)
+        return hashlib.sha256(b"\1" + digest(names[:split]) + digest(names[split:])).digest()
+
+    assert digest(sorted(hashes)).hex() == manifest["root"]
+    pages = landscape["pages"]
+    assert [v.attrib["id"] for v in svg.findall("{*}view")] == list(pages)
+    template = (root.parent / "landscape.svg.in").read_text(encoding="utf-8")
+    original = outputs["stack.svg"].decode()
+    for page in pages:
+        name = page + ".html"
+        html = (root / name).read_bytes()
+        assert f'data-landscape="{page}"'.encode() in html and b'src="home.js"' in html
+        assert hashlib.sha256(html).hexdigest() == hashes[name]
+        changed = dict(hashes, **{name: hashlib.sha256(html + b" ").hexdigest()})
+        new_root = landscape["merkle"](changed)
+        assert new_root.hex() != manifest["root"]
+        altered = landscape["render"](new_root, changed, template)
+        for other in pages:
+            dunes = landscape["terrain"](bytes.fromhex(hashes[other + ".html"]))
+            assert dunes in original and (dunes in altered) == (page != other)
+
+
+check_landscape()
 
 
 def check_preflight():

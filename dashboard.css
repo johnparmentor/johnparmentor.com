@@ -45,7 +45,7 @@ button:hover, select:hover { border-color: var(--signal) }
   width: 46%;
   height: 201px;
   z-index: -1;
-  background: url(stack.svg) right bottom / min(115%, 510px) auto no-repeat;
+  background: url(stack.svg#sentinel) right bottom / min(115%, 510px) auto no-repeat;
   mask-image: linear-gradient(to right, transparent, black 50%, black 89%, transparent);
 }
 .lab > p:first-of-type { max-width: 58%; margin-bottom: 28px }

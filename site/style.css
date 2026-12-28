@@ -223,9 +223,10 @@ footer span { margin-right: auto }
 .mast { position: relative; isolation: isolate; padding: 34px 0 18px }
 .mast::before {
   content: ""; position: absolute; inset: 0 0 0 auto; width: 43%; z-index: -1;
-  background: url(stack.svg) right bottom / min(125%, 505px) auto no-repeat;
+  background: url(stack.svg#anchorholt) right bottom / min(125%, 505px) auto no-repeat;
   mask-image: linear-gradient(to right, transparent, black 50%, black 90%, transparent);
 }
+.mast[data-landscape="reader"]::before { background-image: url(stack.svg#reader) }
 .mast h1 { font-size: clamp(26px,3.45vw,46px); margin: 14px 0; letter-spacing: -.03em; line-height: 1.1 }
 .mast .brief { max-width: 60%; margin: 0; font-size: 16px }
 #reader { font: 14px/1.5 var(--mono) }

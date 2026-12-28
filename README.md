@@ -24,6 +24,14 @@ With Linux, Python and Go 1.27 installed, run `python3 -ISB build_reader.py ../a
 
 The harness exercises /validate while confirming /ready and / still serve the original edition. It then captures /ready and / with each fixture isolated as current. The oversized input stores its trailing padding by byte count. Compare the valid, embedded markup and unexpected digest cases. Only the first two should reach promotion. The lab uses fixed reference digests and does not authenticate publishers.
 
+## Landscape fingerprints
+
+After editing the public files or regenerating a demo, run `python -ISB build_landscape.py` and include both generated files in the release. The offline checks reject stale output. Edit `landscape.svg.in` and `landscape.js` at the repository root. The generated `site/stack.svg` contains four SVG views and `site/home.js` contains the manifest and fingerprint dialog. No browser requests for the input files are needed.
+
+The manifest hashes the approved upload files except these two generated outputs, substituting their templates and the generator under `src/`. SHA-256 hashes use file bytes before hosting changes. Sort names lexicographically. Each leaf hashes a zero byte, the UTF-8 name, another zero byte and the raw content digest. Each parent hashes byte 1 followed by two raw child digests. Carry an unpaired node to the next level unchanged.
+
+The root positions the sun and supplies 256 clockwise ring marks, with gaps for zero bits. Each illustrated page’s HTML digest supplies four bytes per ridge for horizontal position, height on the horizon, width and vertical scale. Identical inputs reproduce the same artwork. This visual fingerprint does not authenticate a deployment.
+
 ## Checks and release
 
 Run `python -ISB test_site.py` and `node --check` on each published script. Check that the overlap deficit scenario reports an 84 MiB shortfall and stop-first fits with interruption. Exact fit should pass and multiple limits should refuse both strategies. The on-screen skills section is excluded from the one-page PDF. For changes to the printed résumé, edit site/resume.html and site/resume.css together. Open /resume.html in Chromium, print to PDF with headers and footers off and save the single Letter page as site/John-Armentor-Resume.pdf. Check the links and text before committing.

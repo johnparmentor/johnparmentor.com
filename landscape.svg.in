@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 580" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <clipPath id="frame"><rect width="1440" height="580"/></clipPath>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".16" stop-color="white"/>
+    </linearGradient>
+    <mask id="horizon"><rect width="1440" height="580" fill="url(#fade)"/></mask>
+    <radialGradient id="sky">
+      <stop stop-color="#a74a15" stop-opacity=".56"/>
+      <stop offset=".55" stop-color="#803610" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#6d300e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffcd79"/><stop offset=".57" stop-color="#f58b32"/><stop offset="1" stop-color="#b64212"/>
+    </linearGradient>
+    <linearGradient id="sand">
+      <stop stop-color="#16130f"/><stop offset=".44" stop-color="#ae5a20"/><stop offset=".77" stop-color="#ffbc61"/><stop offset="1" stop-color="#8f4012"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop offset=".09" stop-color="#100f0d"/><stop offset=".33" stop-color="#100f0d" stop-opacity=".95"/>
+      <stop offset=".59" stop-color="#100f0d" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".66" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="dust" width="180" height="180" patternUnits="userSpaceOnUse">
+      <rect width="180" height="180" filter="url(#grain)"/>
+    </pattern>
+    <pattern id="lines" width="1" height="5" patternUnits="userSpaceOnUse">
+      <rect width="1" height=".9" fill="#56220a"/>
+    </pattern>
+    <path id="cross" d="M-6 0h12M0-6V6"/>
+    <!-- Each successive contour shears about the crest. -->
+    <path id="ridge" d="M-580 132 C-310 124 -181 8 0 0 C118 -5 132 68 461 87"/>
+    <g id="pair"><use xlink:href="#ridge"/><use xlink:href="#ridge" transform="matrix(1 -.008 0 1 0 5)"/></g>
+    <g id="four"><use xlink:href="#pair"/><use xlink:href="#pair" transform="matrix(1 -.016 0 1 0 10)"/></g>
+    <g id="eight"><use xlink:href="#four"/><use xlink:href="#four" transform="matrix(1 -.032 0 1 0 20)"/></g>
+    <g id="dune">
+      <path fill="#14100c" d="M-580 132 C-310 124 -181 8 0 0 C118 -5 132 68 461 87V400H-580Z"/>
+      <g fill="none" stroke="url(#sand)" stroke-width="1.2">
+        <use xlink:href="#ridge" stroke-width="2"/>
+        <use xlink:href="#eight"/>
+        <use xlink:href="#eight" transform="matrix(1 -.064 0 1 0 40)" opacity=".85"/>
+        <use xlink:href="#eight" transform="matrix(1 -.128 0 1 0 80)" opacity=".6"/>
+        <use xlink:href="#eight" transform="matrix(1 -.192 0 1 0 120)" opacity=".38"/>
+        <use xlink:href="#eight" transform="matrix(1 -.256 0 1 0 160)" opacity=".2"/>
+      </g>
+    </g>
+
+    <g id="skyline">
+      <ellipse mask="url(#horizon)" @glow@ rx="590" ry="470" fill="url(#sky)"/>
+      <g transform="translate(@position@)" fill="none" stroke="#edb879">
+        <circle r="212" opacity=".34" stroke-width=".8"/>
+        <circle r="188" opacity=".56" stroke-dasharray="1 7"/>
+        <circle r="218" opacity=".6" stroke-width="7" stroke-dasharray="1 56.07"/>
+        <path d="M0-231v49M-236 0h53M183 0h53" opacity=".76"/>
+        <path d="M-409 34Q-138 -235 442 -116" stroke-width=".7" opacity=".42"/>
+        <circle cx="-206" cy="-102" r="4" fill="#edb879"/>
+        <use xlink:href="#cross" x="-315" y="-113"/><use xlink:href="#cross" x="306" y="23"/>
+        <path stroke-linecap="round" stroke-width="2" d="M-333 21h0m29 34h0m-87-109h0m142-132h0m-44 136h0m490-109h0m82 84h0m82 28h0m-68-129h0m-475 76h0m42-36h0m214-43h0m-563 83h0"/>
+        @orbit@
+        <circle r="146" fill="url(#sun)" stroke="none"/>
+        <circle r="146" fill="url(#lines)" stroke="none" opacity=".25"/>
+      </g>
+    </g>
+    <g id="finish">
+      <rect width="1440" height="580" mask="url(#horizon)" fill="url(#dust)" opacity=".055"/>
+      <rect width="1440" height="580" fill="url(#shade)"/>
+    </g>
+  </defs>
+@scenes@
+</svg>
