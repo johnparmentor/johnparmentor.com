@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0a1118;color:#152c37;font:17px/1.55 "Segoe UI",Arial,sans-serif}
+nav,main{width:min(94%,960px);margin:auto}
+nav,.line,.contact{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+nav{color:#69f1c5;padding:22px 0;font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+a:hover{ text-decoration-thickness:2px }
+main{background:#fff;padding:6%;padding:min(6vw,64px);margin-bottom:4rem;border-top:6px solid #69f1c5}
+h1,h2,h3,p,ul{margin:0}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;letter-spacing:-.05em}
+.role{font-size:1.14em;margin:6px 0 14px;font-weight:600}
+span{color:#12806c;margin:0 .2em}
+.contact,strong a,h2{color:#086659}
+.contact{font-size:.9em}
+h2{margin:1.5em 0 .75em;font:bold .88em/1.5 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid #97bcb4;padding-bottom:4px}
+h3{font-size:1.04em}
+.line p{font-size:.93em;color:#395061}
+ul{padding-left:1.2em;margin-top:.4em}
+li::marker{color:#086659}
+li+li{margin-top:.32em}
+article+article{margin-top:1em}
+section>p+p,.line+.line{margin-top:.45em}
+@media screen and (max-width:740px){.line,.contact{display:grid}nav{font-size:15px}body{font-size:16px}main{width:100%}h3 span{display:none}article h3 span{display:block;height:0;overflow:hidden}}
+@page{size:Letter;margin:0.48in 0.62in}
+@media print{
+body{background:white;font:11pt/1.38 Arial,sans-serif}
+nav{display:none}
+main{border:none;width:auto;margin:0;padding:0}
+h1{font-size:29pt}
+.role{margin:4pt 0 7pt}
+.contact{font-size:9.5pt}
+h2{margin:14pt 0 7pt;padding-bottom:2pt;font-size:10pt}
+h3{font-size:11pt}
+article+article{margin-top:9pt}
+li+li{margin-top:3pt}
+}
