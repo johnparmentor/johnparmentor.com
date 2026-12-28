@@ -1,6 +1,6 @@
 # johnparmentor.com
 
-[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé, a [production case study](https://johnparmentor.com/case-study) and three interactive projects.
+[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé and three interactive projects.
 
 - [SENTINEL](https://johnparmentor.com/sentinel) explores four synthetic signal histories and a separate spectrum replay.
 - [Anchorholt](https://johnparmentor.com/anchorholt) compares overlap and stop-first updates across CPU, memory, tasks and scratch space. The browser selects a precomputed CLI comparison for each synthetic host and candidate pair.
