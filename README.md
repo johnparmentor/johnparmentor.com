@@ -3,7 +3,7 @@
 [John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé and two interactive projects.
 
 - [SENTINEL](https://johnparmentor.com/sentinel) explores four synthetic signal histories and a separate spectrum replay.
-- The Anchorholt example shows how much memory a rolling update needs. It runs in the browser with fixed inputs.
+- [Anchorholt](https://johnparmentor.com/#lab) compares overlap and stop-first updates across CPU, memory, tasks and scratch space. The browser selects a precomputed CLI comparison for each synthetic host and candidate pair.
 
 ## Local preview
 
@@ -11,9 +11,15 @@ Run `python -m http.server 8080 --bind 127.0.0.1 --directory site` and open http
 
 Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. Edit the public dashboard layout in `dashboard.css` and the shared canvas and stylesheet palette in `import_demo.py` before regenerating. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves sentinel.html at /sentinel. For local HTTP preview open /sentinel.html.
 
+## Anchorholt preflight
+
+Edit `preflight.js` for the UI. Run `python -ISB build_preflight.py ../pi-platform-seed` with Python 3.12+ to rebuild `site/site.js`. The build reads only the pinned CLI, planner, contract and two public examples from Git. It calls the CLI entry point for all 81 host budgets and 16 candidate configurations. The generated bundle contains gzip-compressed inputs, exit codes and comparison reports. No private inventory or backend is involved.
+
+To reproduce an individual result, expand the report, download both JSON inputs and run the displayed command in the linked Anchorholt revision. The chart uses the API reservation alone during a stop-first interruption. Anchorholt reports both strategy peaks and uses overlap for the exit code.
+
 ## Checks and release
 
-Run `python -ISB test_site.py` and `node --check site/site.js`. Check that the slider reports a deficit below 384 MiB and fits at 384 MiB. Edit site/resume.html and site/resume.css together. Open /resume.html in Chromium, print to PDF with headers and footers off and save the single Letter page as site/John-Armentor-Resume.pdf. Check the links and text before committing.
+Run `python -ISB test_site.py` and `node --check site/site.js`. Check that the overlap deficit scenario reports an 84 MiB shortfall and stop-first fits with interruption. Exact fit should pass and multiple limits should refuse both strategies. Edit site/resume.html and site/resume.css together. Open /resume.html in Chromium, print to PDF with headers and footers off and save the single Letter page as site/John-Armentor-Resume.pdf. Check the links and text before committing.
 
 Merge reviewed changes to `main`. GitHub Actions runs **Website / Site checks**. A separate publisher checks the successful revision and uploads approved files from `site/` through Cloudflare Pages Direct Upload. Review changes to the file list, workflow and response headers with the publisher configuration.
 
