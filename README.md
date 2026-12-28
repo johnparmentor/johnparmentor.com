@@ -19,4 +19,10 @@ Merge reviewed changes to `main`. GitHub Actions runs **Website / Site checks**.
 
 Verify the HTML résumé and PDF, both interactive examples, HTTPS, response headers, the `www` redirect and a missing route returning HTTP 404.
 
+## Roadmap
+
+Move publishing to a hosted job that can deploy while the workstation is offline. Require successful site checks on the exact protected `main` commit, restrict deployment credentials to the publishing job and preserve the approved file list, header checks and preview verification.
+
+**Completion test.** With the workstation offline, publish a reviewed change and verify the production revision and HTTPS checks above. Confirm a failed check blocks publication and rehearse restoring a verified revision in preview.
+
 Code is licensed under Apache-2.0. Please replace my name, résumé text and personal links if you reuse the site.
