@@ -28,6 +28,7 @@ figure img{width:100%;height:auto;display:block}
 .block{border-top:1px solid var(--line);padding:56px 0 66px}
 .heading{margin-bottom:32px}h2{font-size:clamp(32px,3.4vw,47px);line-height:1.15;letter-spacing:-.045em}
 h3{font-size:27px;line-height:1.3;letter-spacing:-.03em;margin-bottom:13px}
+#sentinel{grid-column:1/-1}#sentinel p{max-width:85ch}#sentinel .meta{text-align:right}
 .cards,.lab{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 article,.model{background:#101a23;border:1px solid #283944;border-radius:14px;padding:34px}
 article{display:flex;flex-direction:column}.row svg{width:39px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
