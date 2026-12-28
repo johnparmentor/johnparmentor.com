@@ -1,0 +1,81 @@
+/* Each ordered path stays in reading order when the diagram stacks. */
+.design-link, .engineering a { color: #f4ac58; text-underline-offset: 4px }
+.design-link { display: inline-block; margin-top: 10px; font: 14px/1.5 Consolas, monospace }
+.engineering {
+  --wire: #bf8549;
+  --note: #c5b9a7;
+  margin: 44px auto 22px;
+  border-top: 1px solid #463a2b;
+  padding: 32px 0 12px;
+  scroll-margin-top: 15px;
+  color: #f5e9d3;
+  font: 16px/1.6 "Segoe UI", sans-serif;
+}
+.engineering h2 { font: 500 clamp(21px, 2vw, 28px)/1.2 Arial, sans-serif; letter-spacing: .055em; text-transform: uppercase; margin: 0 }
+.engineering h3 { font: 500 21px/1.3 "Segoe UI", sans-serif; letter-spacing: normal; margin: 0 }
+.engineering p { margin: 9px 0 0; color: var(--note); max-width: 80ch }
+.engineering figure {
+  margin: 24px 0 34px;
+  border: 1px solid #53402b;
+  padding: clamp(14px, 2vw, 28px);
+  background: radial-gradient(#59432977 .75px, transparent 1px) 0 0 / 14px 14px, #17140f;
+}
+.engineering figcaption, .path-label, .decisions dt {
+  color: #f4ac58;
+  font: 13px/1.5 "Cascadia Mono", Consolas, monospace;
+  text-transform: uppercase; letter-spacing: .1em;
+}
+.engineering figcaption { padding-bottom: 14px; border-bottom: 1px solid #594329 }
+.engineering .path-label { margin: 18px 0 -6px; color: var(--note) }
+.route-map {
+  --run: clamp(28px,4vw,64px);
+  list-style: none; padding: 0; margin: 18px 0 0;
+  display: grid; align-items: center; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--run);
+}
+.route-map > li { position: relative; display: grid; gap: 10px }
+.route-map > li + li::before {
+  content: ""; position: absolute; top: 50%; right: 100%; width: var(--run); border-top: 1px solid var(--wire);
+}
+.route-map > li + li::after {
+  content: ""; position: absolute; top: calc(50% - 4px); right: 100%;
+  border: 5px solid transparent; border-left: 8px solid var(--wire); border-right: 0;
+}
+.route-map .port {
+  position: relative; padding: 14px 16px; background: #100f0d; border: 1px solid #655036;
+  font: 600 17px/1.4 "Segoe UI",sans-serif;
+}
+.port small { display: block; font: 13px/1.45 Consolas,monospace; color: var(--note); margin-top: 3px }
+.route-map .core { background: #302313; border-color: #d18d42; color: #ffbd70 }
+.route-map .feed-pair { gap: 10px; display: grid; grid-template-columns: 1fr; margin: 0 }
+.route-map .feed-pair::before { display: none }
+.route-map .feed-pair .port { padding: 12px 14px; border-radius: 0; color: inherit }
+.route-map .feed-pair .port::before {
+  content: ""; position: absolute; left: calc(100% + 1px); width: calc(var(--run)/2);
+  height: calc(50% + 6px); top: 50%; border-top: 1px solid var(--wire); border-right: 1px solid var(--wire);
+}
+.route-map .feed-pair .port + .port::before { top: auto; bottom: 50%; border-top: 0; border-bottom: 1px solid var(--wire) }
+.route-map .feed-pair + li::before { width: calc(var(--run)/2) }
+.engineering .decisions { display: block; margin: 18px 0 22px }
+.decisions > div {
+  display: grid; grid-template-columns: minmax(180px, 27%) 1fr;
+  gap: 24px; border-top: 1px solid #463a2b; padding: 18px 0;
+}
+.decisions dt { padding-top: 3px }
+.decisions dd { margin: 0; color: var(--note); max-width: 76ch }
+.engineering .related { max-width: none; border-top: 1px solid #463a2b; padding-top: 17px; font-size: 15px }
+#engineering.wrap { max-width: 1160px }
+@media (max-width: 740px) {
+  .engineering { margin-top: 26px; padding-top: 24px }
+  .decisions > div { grid-template-columns: 1fr; gap: 6px }
+  .route-map { grid-template-columns: 1fr; --run: 26px }
+  .route-map > li + li::before {
+    top: auto; bottom: 100%; left: 50%; width: 0; height: var(--run); border: 0; border-left: 1px solid var(--wire);
+  }
+  .route-map > li + li::after {
+    top: auto; bottom: 100%; left: calc(50% - 5px); right: auto; border: 5px solid transparent; border-top: 8px solid var(--wire); border-bottom: 0;
+  }
+  .route-map .feed-pair .port::before { display: none }
+  .route-map .feed-pair { border: 1px dashed var(--wire); padding: 6px; gap: 6px }
+  .route-map .feed-pair + li::before { width: 0 }
+  .route-map .port { padding: 10px 14px }
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reducing Dynamics 365 API calls · John Armentor</title>
+<meta name="description" content="How John Armentor moved Dynamics 365 lookups out of a real estate listing loop, compared records in memory and queued only SharePoint changes.">
+<link rel="canonical" href="https://johnparmentor.com/case-study">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="architecture.css">
+</head>
+<body class="project story" id="top">
+<a class="skip" href="#main">Skip to case study</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="John Armentor home"><img src="mark.svg" width="48" height="40" alt=""></a>
+<nav aria-label="Main"><a href="index.html#work">← Projects</a><a href="resume.html">Résumé</a><a class="external" href="https://www.linkedin.com/in/john-armentor">LinkedIn ↗</a></nav>
+</div></header>
+<main class="wrap" id="main">
+<div class="mast">
+<p class="tag">Production case study <span>/</span> May 2025</p>
+<h1>Rethinking the<br> listing sync</h1>
+<p class="brief">I rebuilt a Multiple Listing Service (MLS) integration so that unchanged listings no longer triggered individual Dynamics 365 lookups or queued writes.</p>
+</div>
+<dl class="outcome" aria-label="How the listing sync changed">
+<div><dt>Before</dt><dd>Queue every listing</dd></div>
+<div><dt>After</dt><dd>Queue changes</dd></div>
+</dl>
+<section class="chapter">
+<h2>The bottleneck</h2>
+<div>
+<p>The original jobs queued every home for processing. Each worker then looked up the home, its project and its construction stage in Dynamics 365, and checked SharePoint before deciding what to write.</p>
+<p>Two homes in the same project could trigger the same project lookup twice. Even if neither listing had changed, both incurred the full cost of finding out. At inventory scale, that traffic put pressure on a gateway shared with other applications.</p>
+</div>
+</section>
+<section class="chapter">
+<h2>Moving the queue</h2>
+<div>
+<p>I consolidated four daily and weekly jobs across two regions into one daily sync. I moved the comparison ahead of the queue so each worker received a specific change to apply.</p>
+<dl class="checks">
+<div><dt>Read in bulk</dt><dd>Load homes, projects and construction stages from Dynamics 365, listing content from Contentstack and existing records from both SharePoint lists.</dd></div>
+<div><dt>Compare in memory</dt><dd>Build the intended listing state and compare it with the existing records. Skip unchanged listings and identify inserts, updates, deletions and archives.</dd></div>
+<div><dt>Write changes</dt><dd>Queue only the operations that need to reach SharePoint. The workers apply those changes without querying Dynamics 365.</dd></div>
+</dl>
+</div>
+</section>
+<div class="engineering">
+<figure>
+<figcaption>Where the work happens / May 2025 design</figcaption>
+<p class="path-label">Before</p>
+<ol class="route-map" aria-label="Original listing sync">
+<li><div class="port">Scheduled jobs<small>Enumerate homes</small></div></li>
+<li><div class="port core">Queue every home<small>One job per listing</small></div></li>
+<li><div class="port">Workers<small>Look up, compare and write</small></div></li>
+</ol>
+<p class="path-label">After</p>
+<ol class="route-map" aria-label="Redesigned listing sync">
+<li><div class="port">Bulk source reads<small>Load and compare in memory</small></div></li>
+<li><div class="port core">Queue changes only<small>Skip unchanged listings</small></div></li>
+<li><div class="port">SharePoint workers<small>No Dynamics 365 reads</small></div></li>
+</ol>
+</figure>
+</div>
+<section class="chapter">
+<h2>What changed at scale</h2>
+<div>
+<p>For a hypothetical run with 10,000 listings and 30 updates, the original design would queue 10,000 listings for inspection. The redesigned sync would still compare all 10,000 in memory, but it would queue just 30 updates.</p>
+<p>That distinction matters when counting API calls. The May 2025 implementation made six bulk reads at the application level across three systems. One of those reads used two underlying queries. SharePoint still processed individual writes for changed items.</p>
+<p>My estimate at the time put the old workload in the tens of thousands of calls a day. I don’t have a historical trace for an exact comparison. What changed is clear from the code. An additional unchanged listing no longer triggers another round of Dynamics 365 lookups.</p>
+</div>
+</section>
+<section class="chapter">
+<h2>The trade-off</h2>
+<div>
+<p>Moving the comparison into one process trades repeated network calls for memory. The sync now has to hold the data it compares. It also needs to distinguish a missing source record from an incomplete read.</p>
+<p>One test I’d prioritize is a partial source load. If a page of homes fails to arrive, the sync should withhold deletions until it can establish which homes actually left the inventory.</p>
+</div>
+</section>
+<div class="story-end"><a href="resume.html">Read my résumé →</a><a href="https://www.linkedin.com/in/john-armentor">Contact me on LinkedIn ↗</a></div>
+</main>
+<footer class="wrap"><span>John Armentor</span><a href="index.html#work">← All projects</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

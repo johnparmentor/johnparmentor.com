@@ -1,6 +1,6 @@
 # johnparmentor.com
 
-[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé and three interactive projects.
+[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé, a [production case study](https://johnparmentor.com/case-study) and three interactive projects.
 
 - [SENTINEL](https://johnparmentor.com/sentinel) explores four synthetic signal histories and a separate spectrum replay.
 - [Anchorholt](https://johnparmentor.com/anchorholt) compares overlap and stop-first updates across CPU, memory, tasks and scratch space. The browser selects a precomputed CLI comparison for each synthetic host and candidate pair.
@@ -10,7 +10,7 @@
 
 Run `python -m http.server 8080 --bind 127.0.0.1 --directory site` and open http://127.0.0.1:8080/. The preview server does not apply Cloudflare Pages headers.
 
-Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. Edit the public dashboard layout in `dashboard.css` and the shared canvas and stylesheet palette in `import_demo.py` before regenerating. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves the project pages at /sentinel, /anchorholt and /reader. Local HTTP previews use the corresponding .html URLs. The homepage redirects old #lab and #skills bookmarks.
+Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. Edit SENTINEL’s architecture section in `sentinel-design.html`. All three project diagrams use `site/architecture.css`. Edit the public dashboard layout in `dashboard.css` and the shared canvas and stylesheet palette in `import_demo.py` before regenerating. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves the project pages at /sentinel, /anchorholt and /reader. Local HTTP previews use the corresponding .html URLs. The homepage redirects old #lab and #skills bookmarks.
 
 ## Anchorholt preflight
 

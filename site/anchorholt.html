@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://johnparmentor.com/anchorholt">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="architecture.css">
 <script src="site.js" defer></script>
 </head>
 <body class="project" id="top">
@@ -21,6 +22,7 @@
 <p class="tag">Anchorholt</p>
 <h1>Deployment preflight</h1>
 <p class="brief">Replace demo-site while demo-api keeps running. Adjust resource limits to compare two strategies using reports from the Anchorholt CLI.</p>
+<a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a>
 </div>
 <p id="loading" hidden>Opening preflight reports…</p>
 <noscript><p>Enable JavaScript to compare strategies or <a href="https://github.com/johnparmentor/anchorholt">run the CLI locally</a>.</p></noscript>
@@ -63,6 +65,25 @@
 </details>
 </div>
 
+<section class="engineering" id="engineering" aria-labelledby="design-title">
+<h2 id="design-title">How Anchorholt works</h2>
+<p>A host can have room for the current site and its replacement at different times, yet run out of memory when both start together. I wanted to catch that failure before stopping a service.</p>
+<figure>
+<figcaption>Architecture / Offline capacity check</figcaption>
+<ol class="route-map" aria-label="Two inputs to the update planner">
+<li class="feed-pair"><div class="port">Host snapshot<small>Budget + running services</small></div><div class="port">Replacement<small>Manifest, Compose or Quadlet</small></div></li>
+<li><div class="port core">Python planner<small>Check generation and peaks</small></div></li>
+<li><div class="port">CLI or GitHub Action<small>Exit status + JSON report</small></div></li>
+</ol>
+</figure>
+<h3>Engineering decisions</h3>
+<dl class="decisions">
+<div><dt>Budget for the peak</dt><dd>In <strong>Overlap deficit</strong>, the API and site each reserve 128 MiB. Starting a second site brings the total to 384 MiB. On a 300 MiB host, checking only the final 256 MiB would miss the 84 MiB shortfall.</dd></div>
+<div><dt>Keep downtime explicit</dt><dd>Stopping the old site first frees 128 MiB but interrupts service. The comparison shows that option without turning a refused overlap into a passing exit code. A pipeline that follows the exit code will stop and leave that choice to the operator.</dd></div>
+<div><dt>Plan offline</dt><dd>Declared limits give the same result for the same inputs, even on a CI runner with no host access. A snapshot can go stale. The planner checks the supplied generation, but the deployment system still needs to recheck live state and reserve capacity before starting the replacement.</dd></div>
+</dl>
+<p class="related">A workload can fit and still serve a broken release. <a href="reader.html">Explore how Anchorholt Reader checks the documentation bundle →</a></p>
+</section>
 </main>
 <footer class="wrap"><span>John Armentor</span><a href="index.html#work">← All projects</a><a href="#top">Back to top ↑</a></footer>
 </body>
