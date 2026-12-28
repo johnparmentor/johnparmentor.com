@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anchorholt Reader · Release validation lab | John Armentor</title>
+<meta name="description" content="Stage a documentation bundle and decide whether to publish it. Inspect recorded Go responses while the browser simulates the rollout.">
+<link rel="canonical" href="https://johnparmentor.com/reader">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="reader.js" defer></script>
+</head>
+<body class="project" id="top">
+<a class="skip" href="#lab">Skip to demo</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="John Armentor home"><img src="mark.svg" width="48" height="40" alt=""></a>
+<nav aria-label="Project"><a href="index.html#work">← Projects</a><a href="resume.html">Résumé</a><a class="external" href="https://github.com/johnparmentor/anchorholt-reader">Source ↗</a></nav>
+</div></header>
+<main class="wrap" id="lab">
+<div class="mast">
+<p class="tag">Anchorholt Reader</p>
+<h1>Release validation lab</h1>
+<p class="brief">Stage a documentation bundle and decide whether to publish it. Inspect recorded Go responses while the browser simulates the rollout.</p>
+</div>
+<noscript>Enable JavaScript to explore the captured responses.</noscript>
+<div id="reader" hidden>
+<div class="scenario">
+<label for="scenario">Scenario</label>
+<select id="scenario">
+<option value="valid">Valid replacement</option>
+<option value="malformed">Malformed JSON</option>
+<option value="field">Missing guide text</option>
+<option value="oversize">Over 512 KiB</option>
+<option value="markup">Embedded HTML</option>
+<option value="mismatch">Unexpected digest</option>
+<option value="missing">Missing file</option>
+</select>
+<button id="reset">Reset</button>
+</div>
+<div class="editions">
+<section><h2>Current edition</h2><div id="current"></div></section>
+<section><h2>Staged candidate</h2><div id="candidate"></div></section>
+</div>
+<section class="flow" aria-label="Simulated deployment">
+<ol id="steps"><li>Stage</li><li>Validate</li><li>Verify</li><li>Promote</li><li>Check</li></ol>
+<div class="run">
+<div aria-live="polite"><h3 id="state"></h3><p id="reason"></p></div>
+<div class="commands"><button id="advance"></button><button id="rollback">Roll back</button></div>
+</div>
+</section>
+<div class="trace">
+<section>
+<h2>Request inspector</h2>
+<div class="presets" role="group" aria-label="Inspect a captured GET response">
+<button data-route="Validate">/validate</button><button data-route="Ready">/ready</button><button data-route="Page">/</button>
+</div>
+<pre id="response" tabindex="0" aria-label="Captured response"></pre>
+</section>
+<section><h2>Release history</h2><ol id="history"></ol></section>
+</div>
+<section class="inspect">
+<h2>Rendering inspector</h2>
+<p>Inspect the bundle as an isolated current edition. This preview never changes the active release.</p>
+<div class="presets" role="group" aria-label="Inspect edition">
+<button id="showActive">Current</button><button id="showStaged">Candidate</button>
+</div>
+<div class="panes">
+<div><h3>Bundle JSON</h3><pre id="json" tabindex="0"></pre></div>
+<div><h3>Go template output</h3><pre id="html" tabindex="0"></pre></div>
+<div><h3>Rendered text</h3><div id="preview" tabindex="0"></div></div>
+</div>
+<div class="downloads"><a id="bundle" download="candidate.json">Candidate file ↓</a><a id="capture" download="reader-evidence.json">Response evidence ↓</a></div>
+</section>
+<details class="method"><summary>How the lab works</summary>
+<p>We ran the <a id="goSource" href="https://github.com/johnparmentor/anchorholt-reader">Go handler</a> against synthetic files with Go’s HTTP test recorder. Reader checks the staged file at /validate. The /ready and / endpoints always read the current file. A successful render returns the bundle’s SHA-256 at the check endpoints.</p>
+<p>The browser simulates the deployment steps, including comparing that digest with a fixed reference, switching editions and rolling back. A digest identifies bytes. It cannot establish publisher identity. Scenario explanations come from the test inputs. Reader returns a generic error for unavailable bundles.</p>
+</details>
+</div>
+
+</main>
+<footer class="wrap"><span>John Armentor</span><a href="index.html#work">← All projects</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

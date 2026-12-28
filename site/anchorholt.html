@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anchorholt · Deployment preflight | John Armentor</title>
+<meta name="description" content="Replace demo-site while demo-api keeps running. Adjust resource limits to compare two strategies using reports from the Anchorholt CLI.">
+<link rel="canonical" href="https://johnparmentor.com/anchorholt">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="project" id="top">
+<a class="skip" href="#lab">Skip to demo</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html" aria-label="John Armentor home"><img src="mark.svg" width="48" height="40" alt=""></a>
+<nav aria-label="Project"><a href="index.html#work">← Projects</a><a href="resume.html">Résumé</a><a class="external" href="https://github.com/johnparmentor/anchorholt">Source ↗</a></nav>
+</div></header>
+<main class="wrap" id="lab">
+<div class="mast">
+<p class="tag">Anchorholt</p>
+<h1>Deployment preflight</h1>
+<p class="brief">Replace demo-site while demo-api keeps running. Adjust resource limits to compare two strategies using reports from the Anchorholt CLI.</p>
+</div>
+<p id="loading" hidden>Opening preflight reports…</p>
+<noscript><p>Enable JavaScript to compare strategies or <a href="https://github.com/johnparmentor/anchorholt">run the CLI locally</a>.</p></noscript>
+<div id="planner" hidden>
+<div class="presets" role="group" aria-label="Load a scenario">
+<button data-preset="1000,300,64,64/250,128,16,16">Overlap deficit</button>
+<button data-preset="600,384,40,48/500,192,16,32">Multiple limits</button>
+<button data-preset="750,384,48,48/250,128,16,16">Exact fit</button>
+<button data-preset="1000,512,64,64/250,128,16,16">Spare capacity</button>
+</div>
+<div class="console">
+<section class="settings">
+<h2>Resource limits</h2>
+<table aria-label="Edit synthetic resource limits">
+<thead><tr><th>Resource</th><th>Host</th><th>Candidate</th></tr></thead>
+<tbody id="inputs"></tbody>
+</table>
+<p>Host limits exclude system reserves. The candidate replaces the site. Each running service reserves 250 mCPU, 128 MiB of memory, 16 tasks and 16 MiB of scratch space.</p>
+</section>
+<section class="decision">
+<div class="strategies" role="group" aria-label="Inspect a strategy">
+<button id="overlap" aria-pressed="true">Overlap <strong></strong></button>
+<button id="stopFirst" aria-pressed="false">Stop first <strong></strong></button>
+</div>
+<div id="result" aria-live="polite" aria-atomic="true"></div>
+<div id="plot"></div>
+<p class="key">The vertical line marks the host limit. Hatching shows the excess.</p>
+</section>
+</div>
+<details id="evidence">
+<summary>Inspect report &amp; download JSON <span id="exit"></span></summary>
+<p>Anchorholt generated every comparison offline from synthetic inputs. The CLI exit code always follows the overlap decision. To reproduce it, download both inputs and run this command from <a id="revision" href="https://github.com/johnparmentor/anchorholt">the pinned checkout</a>.</p>
+<pre><code>python -ESBs preflight.py compare-strategies host.json site-next.json --target demo-site --generation 7</code></pre>
+<div class="downloads">
+<a id="hostFile" download="host.json">Host JSON ↓</a>
+<a id="candidateFile" download="site-next.json">Manifest JSON ↓</a>
+<a id="reportFile" download="comparison.json">Report JSON ↓</a>
+</div>
+<pre id="report" tabindex="0" aria-label="Anchorholt comparison JSON"></pre>
+</details>
+</div>
+
+</main>
+<footer class="wrap"><span>John Armentor</span><a href="index.html#work">← All projects</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

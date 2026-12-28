@@ -82,9 +82,9 @@ html = (html[:start] + '    <button id="find" aria-haspopup="dialog">Anomalies</
 for name in ["recording", *scripts]:
     html = html.replace(f'  <script defer src="{name}.js"></script>\n', "")
 html = html.replace("</head>", '  <script defer src="sentinel.js"></script>\n</head>')
-html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s SENTINEL project" href="/#sentinel">')
+html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s SENTINEL project" href="index.html#sentinel">')
 html = html.replace("SENTINEL</div>", "SENTINEL</a>")
-html = html.replace("</body>", '<footer class="project"><a href="/#sentinel">← John Armentor</a>'
+html = html.replace("</body>", '<footer class="project"><a href="index.html#sentinel">← John Armentor</a>'
                     ' · <a href="https://github.com/johnparmentor/sentinel">SENTINEL source ↗</a></footer>\n</body>')
 html = html.replace("Mint marks peaks", "Gold marks peaks").replace("Amber ", "Coral ")
 html = html.replace("Signal research →", "← Study")
