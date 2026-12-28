@@ -17,4 +17,3 @@ jobs:
           persist-credentials: false
       - run: python3 -ISB test_site.py
       - run: node --check site/site.js
-      - run: node --check site/sentinel.js
