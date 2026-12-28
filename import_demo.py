@@ -73,6 +73,7 @@ def write(name, content):
 
 scripts = ["replay", "events", "anomalies", "occupancy", "compare", "comparison", "history", "dashboard", "research-data", "research"]
 html = read("index.html").replace("mark.svg", "sentinel.svg").replace("style.css", "sentinel.css")
+html = html.replace('<main class="wrap lab">', '<main class="wrap lab" data-landscape="sentinel">')
 html = html.replace("<body>", "<body data-study>")
 start = html.index('    <input id="file"')
 end = html.index("  </div>", start)
@@ -89,7 +90,7 @@ html = html.replace(intro,
                     '<a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a>')
 design = (site.parent / "sentinel-design.html").read_text(encoding="utf-8")
 html = html.replace("</body>", design + "</body>")
-html = html.replace("</head>", '  <meta name="description" content="SENTINEL finds unusual bursts in radio activity recorded on a Raspberry Pi. Explore a simulated hour and see how gaps in reception affect the results.">\n  <script defer src="sentinel.js"></script>\n</head>')
+html = html.replace("</head>", '  <meta name="description" content="SENTINEL finds unusual bursts in radio activity recorded on a Raspberry Pi. Explore a simulated hour and see how gaps in reception affect the results.">\n  <script defer src="home.js"></script>\n  <script defer src="sentinel.js"></script>\n</head>')
 html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s SENTINEL project" href="index.html#sentinel">')
 html = html.replace("SENTINEL</div>", "SENTINEL</a>")
 html = html.replace("</body>", '<footer class="project"><a href="index.html#sentinel">← John Armentor</a>'

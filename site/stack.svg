@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 580" xmlns:xlink="http://www.w3.org/1999/xlink">
   <defs>
+    <clipPath id="frame"><rect width="1440" height="580"/></clipPath>
     <linearGradient id="fade" x2="0" y2="1">
       <stop stop-color="white" stop-opacity="0"/>
       <stop offset=".16" stop-color="white"/>
@@ -47,25 +48,66 @@
         <use xlink:href="#eight" transform="matrix(1 -.256 0 1 0 160)" opacity=".2"/>
       </g>
     </g>
+
+    <g id="skyline">
+      <ellipse mask="url(#horizon)" cx="1034" cy="305" rx="590" ry="470" fill="url(#sky)"/>
+      <g transform="translate(1034 249)" fill="none" stroke="#edb879">
+        <circle r="212" opacity=".34" stroke-width=".8"/>
+        <circle r="188" opacity=".56" stroke-dasharray="1 7"/>
+        <circle r="218" opacity=".6" stroke-width="7" stroke-dasharray="1 56.07"/>
+        <path d="M0-231v49M-236 0h53M183 0h53" opacity=".76"/>
+        <path d="M-409 34Q-138 -235 442 -116" stroke-width=".7" opacity=".42"/>
+        <circle cx="-206" cy="-102" r="4" fill="#edb879"/>
+        <use xlink:href="#cross" x="-315" y="-113"/><use xlink:href="#cross" x="306" y="23"/>
+        <path stroke-linecap="round" stroke-width="2" d="M-333 21h0m29 34h0m-87-109h0m142-132h0m-44 136h0m490-109h0m82 84h0m82 28h0m-68-129h0m-475 76h0m42-36h0m214-43h0m-563 83h0"/>
+        <circle r="198" transform="rotate(-90)" pathLength="256" stroke-dasharray="0 1 0.55 0.45 0.55 0.45 0.55 5.45 0.55 0.45 0.55 0.45 0.55 3.45 0.55 2.45 0.55 0.45 0.55 1.45 0.55 2.45 0.55 0.45 0.55 1.45 0.55 2.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 1.45 0.55 0.45 0.55 3.45 0.55 2.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 2.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 3.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 3.45 0.55 1.45 0.55 1.45 0.55 0.45 0.55 2.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 1.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 2.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 2.45 0.55 0.45 0.55 2.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 3.45 0.55 3.45 0.55 1.45 0.55 2.45 0.55 1.45 0.55 4.45 0.55 2.45 0.55 1.45 0.55 1.45 0.55 0.45 0.55 2.45 0.55 2.45 0.55 0.45 0.55 0.45 0.55 3.45 0.55 0.45 0.55 1.45 0.55 1.45 0.55 4.45 0.55 0.45 0.55 3.45 0.55 2.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 6.45 0.55 0.45 0.55 0.45 0.55 0.45 0.55 2.45 0.55 1.45 0.55 0.45 0.55 1.45 0.55 2.45 0.55 0.45 0.55 0.45 0.55 3.45 0.55 1.45 0.55 1.45 0.55 0.45 0.55 7.45 0.55 3.45 0.55 0.45" stroke-width="5" opacity=".75"/>
+        <circle r="146" fill="url(#sun)" stroke="none"/>
+        <circle r="146" fill="url(#lines)" stroke="none" opacity=".25"/>
+      </g>
+    </g>
+    <g id="finish">
+      <rect width="1440" height="580" mask="url(#horizon)" fill="url(#dust)" opacity=".055"/>
+      <rect width="1440" height="580" fill="url(#shade)"/>
+    </g>
   </defs>
-  <ellipse mask="url(#horizon)" cx="1040" cy="308" rx="590" ry="470" fill="url(#sky)"/>
-  <g transform="translate(1040 252)" fill="none" stroke="#edb879">
-    <circle r="212" opacity=".34" stroke-width=".8"/>
-    <circle r="188" opacity=".56" stroke-dasharray="1 7"/>
-    <circle r="218" opacity=".6" stroke-width="7" stroke-dasharray="1 56.07"/>
-    <path d="M0-231v49M-236 0h53M183 0h53" opacity=".76"/>
-    <path d="M-409 34Q-138 -235 442 -116" stroke-width=".7" opacity=".42"/>
-    <circle cx="-206" cy="-102" r="4" fill="#edb879"/>
-    <use xlink:href="#cross" x="-315" y="-113"/><use xlink:href="#cross" x="306" y="23"/>
-    <path stroke-linecap="round" stroke-width="2" d="M-333 21h0m29 34h0m-87-109h0m142-132h0m-44 136h0m490-109h0m82 84h0m82 28h0m-68-129h0m-475 76h0m42-36h0m214-43h0m-563 83h0"/>
-    <circle r="146" fill="url(#sun)" stroke="none"/>
-    <circle r="146" fill="url(#lines)" stroke="none" opacity=".25"/>
+  <view id="index" viewBox="0 0 1440 580"/>
+  <g transform="translate(0 0)" clip-path="url(#frame)">
+    <use xlink:href="#skyline"/>
+    <use xlink:href="#dune" transform="translate(1083 313) scale(1.264 0.538)"/>
+    <use xlink:href="#dune" transform="translate(817 358) scale(-1.187 0.677)"/>
+    <use xlink:href="#dune" transform="translate(1467 319) scale(1.477 0.994)"/>
+    <use xlink:href="#dune" transform="translate(689 441) scale(-1.386 1.013)"/>
+    <use xlink:href="#dune" transform="translate(1520 436) scale(1.513 1.441)"/>
+    <use xlink:href="#finish"/>
   </g>
-  <use xlink:href="#dune" transform="translate(1140 301) scale(1.25 .54)"/>
-  <use xlink:href="#dune" transform="translate(846 343) scale(-1.24 .81)"/>
-  <use xlink:href="#dune" transform="translate(1350 324) scale(1.49 1.35)"/>
-  <use xlink:href="#dune" transform="translate(724 436) scale(-1.39 1.05)"/>
-  <use xlink:href="#dune" transform="translate(1450 456) scale(1.48 1.24)"/>
-  <rect width="1440" height="580" mask="url(#horizon)" fill="url(#dust)" opacity=".055"/>
-  <rect width="1440" height="580" fill="url(#shade)"/>
+  <view id="anchorholt" viewBox="0 580 1440 580"/>
+  <g transform="translate(0 580)" clip-path="url(#frame)">
+    <use xlink:href="#skyline"/>
+    <use xlink:href="#dune" transform="translate(1148 309) scale(1.310 0.600)"/>
+    <use xlink:href="#dune" transform="translate(873 310) scale(-1.263 0.605)"/>
+    <use xlink:href="#dune" transform="translate(1465 306) scale(1.478 1.414)"/>
+    <use xlink:href="#dune" transform="translate(675 453) scale(-1.427 1.120)"/>
+    <use xlink:href="#dune" transform="translate(1352 486) scale(1.549 0.952)"/>
+    <use xlink:href="#finish"/>
+  </g>
+  <view id="reader" viewBox="0 1160 1440 580"/>
+  <g transform="translate(0 1160)" clip-path="url(#frame)">
+    <use xlink:href="#skyline"/>
+    <use xlink:href="#dune" transform="translate(1233 299) scale(1.239 0.515)"/>
+    <use xlink:href="#dune" transform="translate(921 312) scale(-1.201 0.753)"/>
+    <use xlink:href="#dune" transform="translate(1449 301) scale(1.443 1.377)"/>
+    <use xlink:href="#dune" transform="translate(839 447) scale(-1.286 0.873)"/>
+    <use xlink:href="#dune" transform="translate(1482 490) scale(1.421 0.939)"/>
+    <use xlink:href="#finish"/>
+  </g>
+  <view id="sentinel" viewBox="0 1740 1440 580"/>
+  <g transform="translate(0 1740)" clip-path="url(#frame)">
+    <use xlink:href="#skyline"/>
+    <use xlink:href="#dune" transform="translate(1053 314) scale(1.359 0.473)"/>
+    <use xlink:href="#dune" transform="translate(771 327) scale(-1.331 0.976)"/>
+    <use xlink:href="#dune" transform="translate(1291 329) scale(1.575 1.483)"/>
+    <use xlink:href="#dune" transform="translate(823 404) scale(-1.302 1.169)"/>
+    <use xlink:href="#dune" transform="translate(1418 489) scale(1.502 1.165)"/>
+    <use xlink:href="#finish"/>
+  </g>
 </svg>

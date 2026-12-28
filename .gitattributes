@@ -1,0 +1,6 @@
+# Keep the bytes used by the release manifest identical on Windows and Linux.
+site/* text eol=lf
+site/*.pdf binary
+build_landscape.py text eol=lf
+landscape.js text eol=lf
+landscape.svg.in text eol=lf

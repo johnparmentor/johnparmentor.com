@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="sentinel.css">
   <link rel="stylesheet" href="architecture.css">
   <meta name="description" content="SENTINEL finds unusual bursts in radio activity recorded on a Raspberry Pi. Explore a simulated hour and see how gaps in reception affect the results.">
+  <script defer src="home.js"></script>
   <script defer src="sentinel.js"></script>
 </head>
 <body data-study>
@@ -18,7 +19,7 @@
   <div class="spacer"></div>
   <button id="toReplay">Open replay →</button>
 </div></header>
-<main class="wrap lab">
+<main class="wrap lab" data-landscape="sentinel">
   <div class="lab-kicker">Synthetic study <span>01 Jan 2026 · 12:00–13:00 UTC</span></div>
   <div role="heading" aria-level="1" id="studyTitle" tabindex="-1">Which signals changed?</div>
   <p>A steady signal can be the loudest thing on the dial all day. In this simulated hour, select a frequency to see how it compares with its own recent history. <a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a></p>
