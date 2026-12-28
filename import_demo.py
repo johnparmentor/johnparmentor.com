@@ -81,6 +81,14 @@ html = (html[:start] + '    <button id="find" aria-haspopup="dialog">Anomalies</
         '    <span>Separate two-minute simulation</span>\n' + html[end:])
 for name in ["recording", *scripts]:
     html = html.replace(f'  <script defer src="{name}.js"></script>\n', "")
+html = html.replace('href="sentinel.css">', 'href="sentinel.css">\n  <link rel="stylesheet" href="architecture.css">')
+intro = "Explore an hour of simulated radio activity. Select a frequency to see why it stood out or blended into the baseline."
+assert html.count(intro) == 1
+html = html.replace(intro,
+                    'I monitor radio activity with a Raspberry Pi and a USB radio. Explore a synthetic hour here. '
+                    '<a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a>')
+design = (site.parent / "sentinel-design.html").read_text(encoding="utf-8")
+html = html.replace("</body>", design + "</body>")
 html = html.replace("</head>", '  <script defer src="sentinel.js"></script>\n</head>')
 html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s SENTINEL project" href="index.html#sentinel">')
 html = html.replace("SENTINEL</div>", "SENTINEL</a>")

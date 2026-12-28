@@ -7,6 +7,7 @@
   <title>SENTINEL · Spectrum research</title>
   <link rel="icon" href="sentinel.svg">
   <link rel="stylesheet" href="sentinel.css">
+  <link rel="stylesheet" href="architecture.css">
   <script defer src="sentinel.js"></script>
 </head>
 <body data-study>
@@ -19,7 +20,7 @@
 <main class="wrap lab">
   <div class="lab-kicker">Synthetic study <span>01 Jan 2026 · 12:00–13:00 UTC</span></div>
   <div role="heading" aria-level="1" id="studyTitle" tabindex="-1">Which signals changed?</div>
-  <p>Explore an hour of simulated radio activity. Select a frequency to see why it stood out or blended into the baseline.</p>
+  <p>I monitor radio activity with a Raspberry Pi and a USB radio. Explore a synthetic hour here. <a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a></p>
   <div class="bench">
     <section class="panel tracks" aria-label="Four synthetic frequencies">
       <div class="lab-head"><h2>Activity by minute</h2><span>98–100 MHz</span></div>
@@ -229,5 +230,31 @@
   <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step frames, or move by bin when focused on a plot. <kbd>↑</kbd> <kbd>↓</kbd> Step time on a plot.</p>
 </dialog>
 </div>
+<section class="wrap engineering" id="engineering" aria-labelledby="design-title">
+<h2 id="design-title">How SENTINEL works</h2>
+<p>I run a receive-only monitor on a Raspberry Pi with a USB software-defined radio. The Pi collects power readings continuously, even when the viewer is closed. The public study uses the same analysis code on generated inputs.</p>
+<figure>
+<figcaption>Architecture / Two independent data paths</figcaption>
+<p class="path-label">Private monitor</p>
+<ol class="route-map" aria-label="Private receiver path">
+<li><div class="port">USB radio<small>256 bins · 1 s samples</small></div></li>
+<li><div class="port core">Raspberry Pi<small>Score each closed minute</small></div></li>
+<li><div class="port">SQLite archive<small>Private review and replay</small></div></li>
+</ol>
+<p class="path-label">Public study</p>
+<ol class="route-map" aria-label="Public study path">
+<li><div class="port">Synthetic signals<small>Four frequency histories</small></div></li>
+<li><div class="port core">Offline analysis<small>Rank changes and returns</small></div></li>
+<li><div class="port">Browser study<small>Static results · CSV export</small></div></li>
+</ol>
+</figure>
+<h3>Engineering decisions</h3>
+<dl class="decisions">
+<div><dt>Change vs. loudness</dt><dd>A steady carrier can be the loudest signal in the band and still tell me little about what changed. I compare each bin with its own history. The median gives a baseline that resists isolated bursts. The median absolute deviation tells me how much variation is typical for that bin.</dd></div>
+<div><dt>Missing observations</dt><dd>Counting a missed reading as silence would make the next pulse look like a fresh start. In <strong>Interrupted pattern</strong>, inspect 12:25 UTC. The gap breaks the sequence because I can’t establish whether the signal stopped.</dd></div>
+<div><dt>What the radio measures</dt><dd>I store relative power, without audio or raw radio samples. I keep one day of per-second readings and seven days of summaries. That lets me review changes, but I can’t identify a transmitter from a peak. The public replay uses a separate two-minute simulation and has no path to the receiver.</dd></div>
+</dl>
+<p class="related"><a href="https://github.com/johnparmentor/sentinel/blob/main/docs/monitor.md">Monitor design ↗</a> · <a href="https://github.com/johnparmentor/sentinel/blob/main/docs/qualification.md">Hardware qualification ↗</a> · <a href="resume.html">Résumé</a></p>
+</section>
 <footer class="project"><a href="index.html#sentinel">← John Armentor</a> · <a href="https://github.com/johnparmentor/sentinel">SENTINEL source ↗</a></footer>
 </body></html>

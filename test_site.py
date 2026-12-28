@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 root = Path(__file__).parent / "site"
-files = {"home.js", "anchorholt.html", "reader.html", "reader.js", "resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
+files = {"architecture.css", "case-study.html", "home.js", "anchorholt.html", "reader.html", "reader.js", "resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
 assert {p.name for p in root.iterdir()} == files
 assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
 
@@ -93,9 +93,14 @@ for name in sorted(f for f in files if f.endswith(".html")):
         assert {"work", "sentinel"} <= page.ids
         assert not {"lab", "skills", "planner", "reader"} & page.ids
         landing = (root / name).read_text(encoding="utf-8")
-        for project in ("anchorholt", "reader", "sentinel", "resume"):
+        for project in ("anchorholt", "reader", "sentinel", "resume", "case-study"):
             assert f'href="{project}.html"' in landing
         assert "download" not in landing
+    if name in ("anchorholt.html", "reader.html", "sentinel.html"):
+        content = (root / name).read_text(encoding="utf-8")
+        assert "engineering" in page.ids and 'href="#engineering"' in content
+        for token in ('href="architecture.css"', '<figure>', 'class="route-map"', 'class="decisions"'):
+            assert token in content
     if name == "resume.html":
         assert "skills" in page.ids
     if name == "reader.html":
