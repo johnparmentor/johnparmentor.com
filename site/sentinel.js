@@ -595,6 +595,534 @@
 })();
 
 // SPDX-License-Identifier: Apache-2.0
+(function () {
+  "use strict";
+
+  const commonJS = typeof module === "object" && module && module.exports;
+  const nodeEvents = commonJS ? require("./events.js") : null;
+  const UTC_LIMIT_MS = 8640000000000000;
+  const numeric = (a, b) => a - b;
+
+  function median(values) {
+    values.sort(numeric);
+    const mid = Math.floor(values.length / 2);
+    if (values.length % 2) return values[mid];
+    const a = values[mid - 1],
+      b = values[mid];
+    const sum = a + b;
+    return Number.isFinite(sum) ? sum / 2 : a / 2 + b / 2;
+  }
+
+  function finite(value) {
+    if (!Number.isFinite(value)) throw new RangeError("Normalized power or threshold out of range");
+    return value;
+  }
+
+  function describe(recording) {
+    if (recording === null || typeof recording !== "object")
+      throw new TypeError("Expected a recording");
+    const { frames, lowHz, binHz, stepMs, startMs } = recording;
+    if (!Array.isArray(frames) || frames.length < 1 || frames.length > 480) {
+      throw new RangeError("Expected 1 to 480 frame slots per recording");
+    }
+    if (
+      !Number.isFinite(lowHz) ||
+      lowHz < 0 ||
+      !Number.isFinite(binHz) ||
+      binHz <= 0 ||
+      !Number.isSafeInteger(stepMs) ||
+      stepMs <= 0
+    )
+      throw new RangeError("Invalid frequency grid or cadence");
+    const endMs = startMs + stepMs * frames.length;
+    if (
+      !Number.isSafeInteger(startMs) ||
+      !Number.isSafeInteger(endMs) ||
+      Math.abs(startMs) > UTC_LIMIT_MS ||
+      Math.abs(endMs) > UTC_LIMIT_MS
+    ) {
+      throw new RangeError("Invalid UTC range");
+    }
+    return { frames, lowHz, binHz, stepMs, startMs, endMs };
+  }
+
+  function sharedGrid(a, b) {
+    let present = null;
+    for (const frames of [a.frames, b.frames]) {
+      for (const row of frames) {
+        if (row === null) continue;
+        if (
+          !(Array.isArray(row) || row instanceof Float32Array || row instanceof Float64Array) ||
+          row.length < 16 ||
+          row.length > 640
+        )
+          throw new TypeError("Expected 16 to 640 power bins per observed row");
+        if (present === null) present = new Uint8Array(row.length).fill(1);
+        if (row.length !== present.length)
+          throw new TypeError("Recordings must have the same bin count in every observed row");
+        for (let j = 0; j < row.length; j++) {
+          if (row[j] === null) present[j] = 0;
+          else if (!Number.isFinite(row[j]))
+            throw new TypeError("Expected finite relative dB samples or null");
+        }
+      }
+    }
+    if (present === null)
+      throw new RangeError("Cannot determine the bin grid without any observed rows");
+    const bins = present.length;
+    const shared = [];
+    for (let j = 0; j < bins; j++) if (present[j]) shared.push(j);
+    if (shared.length * 2 < bins)
+      throw new RangeError(
+        "At least half the band must be present in every observed frame of both recordings",
+      );
+    finite(a.lowHz + a.binHz * bins);
+    return { bins, shared };
+  }
+
+  function normalize(frames, shared) {
+    return frames.map((row) => {
+      if (row === null) return null;
+      const floor = median(shared.map((j) => row[j]));
+      return Array.from(row, (value) => (value === null ? null : finite(value - floor)));
+    });
+  }
+
+  function analyze(before, after, minRise = 6) {
+    if (!Number.isFinite(minRise) || minRise < 0)
+      throw new RangeError("Expected nonnegative finite minimum rise");
+    const a = describe(before),
+      b = describe(after);
+    if (a.lowHz !== b.lowHz || a.binHz !== b.binHz || a.stepMs !== b.stepMs) {
+      throw new RangeError("Recordings must have matching frequency grids and cadence");
+    }
+    if (a.endMs > b.startMs)
+      throw new RangeError("Before must end at or before the UTC start of after");
+    const { bins, shared } = sharedGrid(a, b);
+    const earlier = normalize(a.frames, shared);
+    const later = normalize(b.frames, shared);
+    const rawMax = Array.from({ length: bins }, (_, j) =>
+      Math.max(...a.frames.map((row) => row?.[j] ?? -Infinity)),
+    );
+    const kinds = new Array(bins).fill(null);
+    const byBin = Array.from({ length: bins }, (_, bin) => {
+      const values = [];
+      let beforeMax = -Infinity,
+        afterMax = -Infinity,
+        afterCount = 0;
+      for (const row of earlier) {
+        if (row === null || row[bin] === null) continue;
+        values.push(row[bin]);
+        beforeMax = Math.max(beforeMax, row[bin]);
+      }
+      for (const row of later) {
+        if (row === null || row[bin] === null) continue;
+        afterMax = Math.max(afterMax, row[bin]);
+        afterCount++;
+      }
+      const beforeCount = values.length;
+      if (
+        beforeCount < 8 ||
+        afterCount < 8 ||
+        beforeCount * 5 < earlier.length * 4 ||
+        afterCount * 5 < later.length * 4
+      ) {
+        return {
+          beforeCount,
+          afterCount,
+          beforeMedian: null,
+          beforeMax: null,
+          afterMax: null,
+          threshold: null,
+          hits: 0,
+          kind: "insufficient",
+        };
+      }
+      const beforeMedian = median(values);
+      const mad = median(values.map((value) => finite(Math.abs(value - beforeMedian))));
+      const threshold = finite(
+        Math.max(beforeMax + 1, beforeMedian + Math.max(minRise, 6 * 1.4826 * mad), minRise),
+      );
+      kinds[bin] = beforeMax < minRise ? "new" : "stronger";
+      return {
+        beforeCount,
+        afterCount,
+        beforeMedian,
+        beforeMax,
+        afterMax,
+        threshold,
+        hits: 0,
+        kind: "quiet",
+      };
+    });
+
+    const detector = nodeEvents || globalThis.SentinelEvents;
+    const events = [];
+    // A hit must belong to a run of at least two adjacent slots in its own bin.
+    // Only then may the detector connect bands across neighboring frequencies.
+    const hit = (i, j, threshold) => {
+      const value = later[i]?.[j];
+      // A quieter surrounding band alone must not turn a constant bin into a hit.
+      return value != null && value >= threshold && b.frames[i][j] >= rawMax[j] + 1;
+    };
+    for (const kind of ["new", "stronger"]) {
+      const scores = later.map((row, i) =>
+        row === null
+          ? null
+          : byBin.map((stats, j) => {
+              if (
+                kinds[j] !== kind ||
+                !hit(i, j, stats.threshold) ||
+                !(hit(i - 1, j, stats.threshold) || hit(i + 1, j, stats.threshold))
+              )
+                return null;
+              stats.hits++;
+              stats.kind = kind;
+              return finite(row[j] - stats.beforeMedian);
+            }),
+      );
+      for (const event of detector.detect(scores, 0)) {
+        const { start, end, lowBin, highBin, peakFrame, peakBin, peakDb: riseDb } = event;
+        events.push({ start, end, lowBin, highBin, peakFrame, peakBin, riseDb, kind });
+      }
+    }
+    events.sort(
+      (x, y) =>
+        y.riseDb - x.riseDb ||
+        x.start - y.start ||
+        x.peakFrame - y.peakFrame ||
+        x.peakBin - y.peakBin ||
+        x.lowBin - y.lowBin,
+    );
+    const bandLevels = (frames) =>
+      frames.map((row) => (row === null ? null : median(shared.map((j) => row[j]))));
+    const beforeLevels = bandLevels(a.frames).filter(Number.isFinite);
+    return {
+      events,
+      byBin,
+      sharedBins: shared.length,
+      rawMax,
+      earlierBandMedian: beforeLevels.length ? median(beforeLevels) : null,
+      laterBandLevels: bandLevels(b.frames),
+    };
+  }
+
+  const SentinelCompare = { analyze };
+  globalThis.SentinelCompare = SentinelCompare;
+  if (commonJS) module.exports = SentinelCompare;
+})();
+
+// SPDX-License-Identifier: Apache-2.0
+"use strict";
+
+globalThis.SentinelComparison = {
+  attach({ input, measured, surface, text, line, hz, mhz, pause, download, inspect }) {
+    if (measured && !input.baseline) return () => {};
+    const $ = (id) => document.getElementById(id);
+    const dialog = $("comparison"),
+      plot = $("changePlot");
+    // Demo windows share a replay, so later peaks need an offset for navigation.
+    const offset = measured ? 0 : 120;
+    const earlier = measured ? input.baseline : { ...input, frames: input.frames.slice(0, offset) };
+    const later = measured
+      ? input
+      : {
+          ...input,
+          frames: input.frames.slice(offset),
+          startMs: input.startMs + offset * input.stepMs,
+        };
+    const date = (r, index = 0) => new Date(r.startMs + index * r.stepMs).toISOString();
+    const label = (r) =>
+      date(r).replace("T", " ").replace(".000Z", " UTC") +
+      " · " +
+      r.frames.filter(Boolean).length +
+      "/" +
+      r.frames.length +
+      " reports" +
+      (measured ? " · " + r.seconds + " s requested" : "");
+    const kindLabel = {
+      new: "New candidate",
+      stronger: "Stronger",
+      quiet: "No persistent rise",
+      insufficient: "Insufficient coverage",
+    };
+    const fmt = (n) => (n == null ? "—" : n.toFixed(2));
+    const partial = measured && [earlier, later].some((r) => r.state !== "Capture ended");
+    const quality = (r) => [r.state, ...SentinelRecording.describe(r)].join(" · ");
+    $("earlier").textContent = label(earlier);
+    $("later").textContent = label(later);
+    $("compareQuality").textContent = measured
+      ? (partial ? "Partial comparison · " : "") +
+        "Earlier · " +
+        quality(earlier) +
+        " | Later · " +
+        quality(later) +
+        " | Relative levels only. Same receiver and antenna assumed. Keep timestamped exports private."
+      : "Synthetic example · First 30 seconds compared with the remaining 90. The drifting tone reaches frequencies that were quieter earlier.";
+    let report,
+      selected = 0,
+      visible = [];
+    function draw() {
+      if (!dialog.open || !report) return;
+      const { c, w, h } = surface(plot);
+      const bins = report.byBin,
+        n = bins.length;
+      const base = 32,
+        right = w - 16,
+        top = 10,
+        bottom = h - 23;
+      const min = Math.min(
+        0,
+        ...bins.map((s) => s.beforeMax ?? 0),
+        ...bins.map((s) => s.afterMax ?? 0),
+      );
+      const max = Math.max(
+        1,
+        ...bins.map((s) => s.beforeMax ?? 0),
+        ...bins.map((s) => s.afterMax ?? 0),
+      );
+      const lo = Math.floor(min),
+        hi = Math.ceil(max);
+      const x = (j) => base + ((right - base) * (j + 0.5)) / n;
+      const y = (v) => bottom - ((v - lo) * (bottom - top)) / (hi - lo);
+      c.fillStyle = "#090e16";
+      c.fillRect(base, top, right - base, bottom - top);
+      for (const tick of [lo, (lo + hi) / 2, hi]) {
+        line(c, base, y(tick), right, y(tick), "#253141");
+        text(c, String(tick), base - 5, y(tick), "right");
+      }
+      for (let k = 0; k <= 4; k++)
+        text(
+          c,
+          String(hz((n * k) / 4) / 1e6) + (k === 4 ? " MHz" : ""),
+          base + ((right - base) * k) / 4,
+          h - 8,
+          k === 0 ? "left" : k === 4 ? "right" : "center",
+        );
+      bins.forEach((s, j) => {
+        if (s.kind === "insufficient") {
+          c.fillStyle = "#c28c43";
+          c.fillRect(
+            x(j) - (right - base) / n / 2,
+            top,
+            Math.max(1, (right - base) / n),
+            bottom - top,
+          );
+        } else if (s.hits) {
+          c.fillStyle = "#69efd229";
+          c.fillRect(
+            x(j) - (right - base) / n / 2,
+            top,
+            Math.max(1, (right - base) / n),
+            bottom - top,
+          );
+        }
+      });
+      for (const [field, color] of [
+        ["beforeMax", "#99b5fc"],
+        ["afterMax", "#69efd2"],
+      ]) {
+        c.fillStyle = color;
+        bins.forEach((s, j) => {
+          if (s[field] == null) return;
+          c.fillRect(x(j) - 1, y(s[field]) - 1, 2, 2);
+          if (j && bins[j - 1][field] != null)
+            line(c, x(j - 1), y(bins[j - 1][field]), x(j), y(s[field]), color, 1.5);
+        });
+      }
+      line(c, x(selected), top, x(selected), bottom, "white");
+      const b = bins[selected];
+      const description =
+        mhz(selected) +
+        " MHz · " +
+        kindLabel[b.kind] +
+        " · Earlier " +
+        fmt(b.beforeMax) +
+        " dB (" +
+        b.beforeCount +
+        ") · Later " +
+        fmt(b.afterMax) +
+        " dB (" +
+        b.afterCount +
+        ") · " +
+        b.hits +
+        " hits";
+      $("changeDetail").textContent = description;
+      plot.setAttribute("aria-valuenow", selected);
+      plot.setAttribute("aria-valuemax", n - 1);
+      plot.setAttribute("aria-valuetext", description);
+    }
+    function evidence(e) {
+      const raw = later.frames[e.peakFrame][e.peakBin];
+      return [
+        raw - report.rawMax[e.peakBin],
+        report.laterBandLevels[e.peakFrame] - report.earlierBandMedian,
+      ];
+    }
+    function list() {
+      const { events, byBin } = report;
+      const kind = $("changeKind").value;
+      visible = events.filter((e) => kind === "all" || e.kind === kind);
+      const news = events.filter((e) => e.kind === "new").length;
+      const usable = byBin.filter((b) => b.kind !== "insufficient").length;
+      $("changeCount").textContent =
+        news +
+        " new events · " +
+        (events.length - news) +
+        " stronger · " +
+        usable +
+        " of " +
+        byBin.length +
+        " bins eligible" +
+        (visible.length > 100 ? " · Showing top 100" : "");
+      $("comparisonEvents").disabled = !visible.length;
+      const el = $("changeList");
+      el.replaceChildren();
+      if (!visible.length)
+        el.textContent = usable
+          ? "No matching changes in the eligible bins."
+          : "Not enough coverage. Each bin needs eight observations and 80% coverage in each session.";
+      for (const e of visible.slice(0, 100)) {
+        const row = document.createElement("button");
+        const tag = document.createElement("b");
+        tag.textContent = kindLabel[e.kind];
+        tag.className = e.kind;
+        const freq = document.createElement("strong");
+        freq.textContent = mhz(e.peakBin) + " MHz";
+        const rise = document.createElement("span");
+        rise.textContent = "+" + fmt(e.riseDb) + " dB vs earlier median";
+        const stamp = document.createElement("small");
+        stamp.textContent =
+          date(later, e.peakFrame).slice(11, 23) +
+          " UTC · " +
+          ((e.end - e.start) * later.stepMs) / 1000 +
+          " s ↗";
+        const deltas = document.createElement("small");
+        const [raw, shift] = evidence(e);
+        deltas.className = "deltas";
+        deltas.textContent =
+          "Raw peak sample vs earlier max +" +
+          fmt(raw) +
+          " dB · Band median shift " +
+          fmt(shift) +
+          " dB";
+        row.append(tag, freq, rise, stamp, deltas);
+        row.onfocus = row.onmouseenter = () => {
+          selected = e.peakBin;
+          draw();
+        };
+        row.onclick = () => {
+          dialog.close();
+          inspect(e.peakFrame + offset, e.peakBin);
+        };
+        el.append(row);
+      }
+      el.scrollTop = 0;
+      selected = visible[0]?.peakBin ?? Math.floor(byBin.length / 2);
+      draw();
+    }
+    function refresh() {
+      report = SentinelCompare.analyze(earlier, later, Number($("changeFloor").value));
+      list();
+    }
+    plot.onclick = (e) => {
+      const n = report.byBin.length;
+      selected = Math.max(
+        0,
+        Math.min(n - 1, Math.floor((n * (e.offsetX - 32)) / (plot.clientWidth - 48))),
+      );
+      draw();
+    };
+    plot.onkeydown = (e) => {
+      const last = report.byBin.length - 1;
+      const keys = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: last };
+      if (Object.hasOwn(keys, e.key)) {
+        e.preventDefault();
+        selected = Math.max(0, Math.min(last, keys[e.key]));
+        draw();
+      }
+    };
+    const metadata = () => [
+      measured ? "rtl_power" : "synthetic",
+      ...[earlier, later].flatMap((r) => [
+        date(r),
+        date(r, r.frames.length),
+        r.state ?? "synthetic",
+        r.phase ?? (measured ? "unknown" : "n/a"),
+        !!r.warnings?.length,
+      ]),
+      report.sharedBins,
+      $("changeFloor").value,
+    ];
+    const header =
+      "source,earlier_start_utc,earlier_end_exclusive_utc,earlier_state,earlier_pll,earlier_warning,later_start_utc,later_end_exclusive_utc,later_state,later_pll,later_warning,shared_bins,min_rise_db,";
+    const context = [partial, earlier.seconds, later.seconds];
+    const fields = ",partial,earlier_requested_seconds,later_requested_seconds";
+    $("comparisonBins").onclick = () =>
+      download(
+        [
+          header +
+            "frequency_hz,status,earlier_count,later_count,earlier_relative_median_db,earlier_relative_max_db,later_relative_max_db,relative_threshold_db,persistent_hits" +
+            fields,
+          ...report.byBin.map((s, j) =>
+            [
+              ...metadata(),
+              hz(j),
+              s.kind,
+              s.beforeCount,
+              s.afterCount,
+              s.beforeMedian,
+              s.beforeMax,
+              s.afterMax,
+              s.threshold,
+              s.hits,
+              ...context,
+            ].join(","),
+          ),
+        ],
+        "sentinel-comparison-bins.csv",
+      );
+    $("comparisonEvents").onclick = () =>
+      download(
+        [
+          header +
+            "kind,start_utc,end_exclusive_utc,peak_utc,peak_hz,relative_rise_db,low_hz,high_hz,raw_delta_vs_earlier_max_db,band_median_shift_db" +
+            fields,
+          ...visible.map((e) =>
+            [
+              ...metadata(),
+              e.kind,
+              date(later, e.start),
+              date(later, e.end),
+              date(later, e.peakFrame),
+              hz(e.peakBin),
+              e.riseDb,
+              hz(e.lowBin),
+              hz(e.highBin),
+              ...evidence(e),
+              ...context,
+            ].join(","),
+          ),
+        ],
+        "sentinel-changes.csv",
+      );
+    $("compare").onclick = () => {
+      pause();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      refresh();
+    };
+    $("changeFloor").onchange = refresh;
+    $("changeKind").onchange = list;
+    $("closeCompare").onclick = () => dialog.close();
+    const observer = new ResizeObserver(draw);
+    observer.observe(plot);
+    if (measured) $("compare").click();
+    return () => observer.disconnect();
+  },
+};
+
+// SPDX-License-Identifier: Apache-2.0
 "use strict";
 globalThis.SentinelHistory = {
   attach({
@@ -1420,6 +1948,7 @@ function mount(input, switchTo) {
       $("catalog").open ||
       $("analysis").open ||
       $("findings").open ||
+      $("comparison").open ||
       e.target.matches("input,select")
     )
       return;
@@ -1685,12 +2214,30 @@ function mount(input, switchTo) {
       $("spectrum").focus();
     },
   });
+  const detachCompare = SentinelComparison.attach({
+    input,
+    measured,
+    surface,
+    text,
+    line,
+    hz,
+    mhz,
+    pause,
+    download,
+    inspect(frame, bin) {
+      state.track = -1;
+      state.bin = bin;
+      seek(frame);
+      $("spectrum").focus();
+    },
+  });
   const observer = new ResizeObserver(render);
   for (const el of [$("spectrum"), $("waterfall"), $("overview")]) observer.observe(el);
   render();
   return () => {
     pause();
     detach();
+    detachCompare();
     observer.disconnect();
   };
 }
