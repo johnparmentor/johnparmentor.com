@@ -3,23 +3,34 @@ from pathlib import Path
 import subprocess
 import sys
 
-revision = "22271bbe348d3905887cb2661f2096b6deea68bb"
+revision = "8f0a3aecc829a7e745382e207439d332f269a173"
 site = Path(__file__).parent / "site"
 
 
 def read(name):
-    return subprocess.check_output(
+    source = subprocess.check_output(
         ["git", "-C", sys.argv[1], "show", revision + ":" + name]
     ).decode("utf-8")
+    if name == "dashboard.js":
+        # This pinned revision puts all file selection and receiver setup here.
+        start = source.index("  if (measured) {")
+        end = source.index("  const colors =", start)
+        source = source[:start] + source[end:]
+        assert "file.text()" not in source and "SentinelRecording.decode" not in source
+    return source
 
 
 def write(name, content):
     (site / name).write_bytes(content.encode("utf-8"))
 
 
-scripts = ["replay", "events", "occupancy", "history", "dashboard"]
+scripts = ["replay", "events", "anomalies", "occupancy", "history", "dashboard"]
 html = read("index.html").replace("mark.svg", "sentinel.svg").replace("style.css", "sentinel.css")
-for name in scripts:
+start = html.index('    <input id="file"')
+end = html.index("  </div>", start)
+html = (html[:start] + '    <button id="find" aria-haspopup="dialog">Anomalies</button>\n'
+        '    <span>Find short bursts above each frequency’s usual level</span>\n' + html[end:])
+for name in ["recording", *scripts]:
     html = html.replace(f'  <script defer src="{name}.js"></script>\n', "")
 html = html.replace("</head>", '  <script defer src="sentinel.js"></script>\n</head>')
 html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s projects" href="/#work">')

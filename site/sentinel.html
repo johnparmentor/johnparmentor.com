@@ -10,6 +10,7 @@
   <script defer src="sentinel.js"></script>
 </head>
 <body>
+<div id="viewer">
 <header><div class="wrap bar">
   <a class="brand" aria-label="Back to John Armentor’s projects" href="/#work"><img src="sentinel.svg" alt="" width="35" height="35">SENTINEL</a>
   <div class="mode"><i></i>Synthetic replay</div>
@@ -18,6 +19,10 @@
   <button id="export" aria-label="Export CSV"><span data-icon="download"></span>Export CSV</button>
 </div></header>
 <main class="wrap">
+  <div class="recording">
+    <button id="find" aria-haspopup="dialog">Anomalies</button>
+    <span>Find short bursts above each frequency’s usual level</span>
+  </div>
   <div class="intro">
     <h1>Spectrum replay</h1>
     <div class="views">
@@ -51,7 +56,7 @@
         <button id="next" class="plain" data-icon="next" title="Next frame" aria-label="Next frame"></button>
       </div>
       <div class="timeline">
-        <div class="timing"><strong id="elapsed"></strong> / 02:00<span class="spacer"></span><span id="stamp"></span></div>
+        <div class="timing"><strong id="elapsed"></strong> / <span id="duration">02:00</span><span class="spacer"></span><span id="stamp"></span></div>
         <div class="rail"><canvas id="overview"></canvas><input type="range" id="seek" min="0" max="479" value="320" aria-label="Replay position"></div>
       </div>
       <div class="options">
@@ -118,6 +123,20 @@
     <button id="inspect">View in replay</button>
   </div>
 </dialog>
+<dialog id="findings" aria-labelledby="findTitle">
+  <div class="toolbar"><h2 id="findTitle">Unusual power rises</h2>
+    <div class="spacer"></div><button id="dismissFind" class="plain" data-icon="close" aria-label="Close anomalies"></button>
+  </div>
+  <p>Compare each frequency with its own median across this session. A rise must also clear six times the scaled median absolute deviation. Steady signals become part of the baseline.</p>
+  <div class="filters">
+    <label>Minimum rise<select id="rise"><option>1</option><option>3</option><option selected>6</option><option>10</option><option>20</option></select> dB</label>
+    <button id="exportFind">Candidates CSV</button>
+  </div>
+  <p id="findQuality"></p>
+  <p id="findSummary" role="status"></p>
+  <div id="findList"></div>
+  <p>Select a candidate to pause at its peak. Use Occupancy for the surrounding history. Gain changes and interference can also cause rises. Candidates do not identify transmitters.</p>
+</dialog>
 <dialog id="catalog" aria-labelledby="eventTitle">
   <div class="toolbar"><h2 id="eventTitle">Detected events</h2><div class="spacer"></div>
     <button id="dismiss" class="plain" data-icon="close" aria-label="Close events"></button>
@@ -151,5 +170,6 @@
   <p>Click the spectrum to pin a bin or click the waterfall to select a bin and time. Select a track to follow its simulated center, even during quiet intervals. Export CSV saves the selected frame with UTC time and bin frequencies in Hz.</p>
   <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step frames, or move by bin when focused on a plot. <kbd>↑</kbd> <kbd>↓</kbd> Step time on a plot.</p>
 </dialog>
+</div>
 <footer class="project"><a href="/#work">← John Armentor</a> · <a href="https://github.com/johnparmentor/sentinel">SENTINEL source ↗</a></footer>
 </body></html>

@@ -305,6 +305,10 @@
     let band = null;
     for (let bin = 0; bin < row.length; bin++) {
       const db = row[bin];
+      if (db === null) {
+        band = null;
+        continue;
+      }
       if (!Number.isFinite(db)) throw new TypeError("Expected finite relative dB samples");
       if (db < threshold) {
         band = null;
@@ -322,12 +326,12 @@
     return bands;
   }
 
-  // In-memory synthetic frames only. Match eligible bands in low-to-high order:
+  // Missing values break a band. Match eligible bands in low-to-high order:
   // at a split the leftmost eligible child inherits the event; at a merge the
   // leftmost eligible predecessor continues. A predecessor is used at most once.
   function detect(frames, threshold = -65) {
     if (!Array.isArray(frames) || frames.length > MAX_FRAMES) {
-      throw new TypeError("Expected at most 480 synthetic frames");
+      throw new TypeError("Expected at most 480 frames");
     }
     if (!Number.isFinite(threshold)) throw new TypeError("Expected a finite threshold");
 
@@ -388,6 +392,110 @@
 (function () {
   "use strict";
 
+  const isCommonJS = typeof module === "object" && module && module.exports;
+  const eventModule = isCommonJS ? require("./events.js") : null;
+  const MAX_FRAMES = 480;
+  const MAX_BINS = 640;
+  const MIN_OBSERVATIONS = 8;
+  const numericOrder = (a, b) => a - b;
+
+  function median(sorted) {
+    const mid = Math.floor(sorted.length / 2);
+    if (sorted.length % 2) return sorted[mid];
+    const a = sorted[mid - 1],
+      b = sorted[mid];
+    const sum = a + b;
+    return Number.isFinite(sum) ? sum / 2 : a / 2 + b / 2;
+  }
+
+  function analyze(frames, minRise = 6) {
+    if (!Array.isArray(frames) || frames.length > MAX_FRAMES)
+      throw new TypeError("Expected at most 480 frames");
+    if (!Number.isFinite(minRise) || minRise < 0)
+      throw new RangeError("Expected nonnegative finite minimum rise");
+
+    let columns = null;
+    for (const row of frames) {
+      if (row === null) continue;
+      if (
+        !(Array.isArray(row) || row instanceof Float32Array || row instanceof Float64Array) ||
+        row.length < 1 ||
+        row.length > MAX_BINS
+      )
+        throw new TypeError("Invalid bin row");
+      if (columns === null) columns = Array.from({ length: row.length }, () => []);
+      if (row.length !== columns.length) throw new TypeError("Expected uniform bin width");
+      for (let bin = 0; bin < row.length; bin++) {
+        const value = row[bin];
+        if (value === null) continue;
+        if (!Number.isFinite(value)) throw new TypeError("Expected finite relative dB samples");
+        columns[bin].push(value);
+      }
+    }
+    if (columns === null) return { events: [], eligibleBins: 0 };
+
+    let eligibleBins = 0;
+    const models = columns.map((samples) => {
+      if (samples.length < MIN_OBSERVATIONS) return null;
+      const baselineDb = median(samples.sort(numericOrder));
+      const deviations = samples.map((value) => Math.abs(value - baselineDb));
+      if (deviations.some((value) => !Number.isFinite(value)))
+        throw new RangeError("dB rise out of range");
+      const mad = median(deviations.sort(numericOrder));
+      const requiredDb = Math.max(minRise, 6 * 1.4826 * mad);
+      if (!Number.isFinite(requiredDb)) throw new RangeError("MAD threshold out of range");
+      eligibleBins++;
+      return { baselineDb, requiredDb, observations: samples.length };
+    });
+    if (!eligibleBins) return { events: [], eligibleBins };
+
+    const scores = frames.map((row) =>
+      row === null
+        ? null
+        : models.map((model, bin) => {
+            if (!model || row[bin] === null) return null;
+            const rise = row[bin] - model.baselineDb;
+            const excess = rise - model.requiredDb;
+            // Threshold on the excess, but keep the unadjusted rise as the hit score
+            // so detect chooses the strongest rise, not the largest margin over MAD.
+            return rise > 0 && excess >= 0 ? rise : -1;
+          }),
+    );
+    const detector = eventModule || globalThis.SentinelEvents;
+    const events = detector.detect(scores, 0).map((event) => {
+      const { start, end, peakFrame, peakBin, lowBin, highBin } = event;
+      return {
+        start,
+        end,
+        peakFrame,
+        peakBin,
+        peakDb: frames[peakFrame][peakBin],
+        lowBin,
+        highBin,
+        ...models[peakBin],
+        riseDb: event.peakDb,
+      };
+    });
+    events.sort(
+      (a, b) =>
+        b.riseDb - a.riseDb ||
+        a.start - b.start ||
+        a.peakFrame - b.peakFrame ||
+        a.peakBin - b.peakBin ||
+        a.lowBin - b.lowBin,
+    );
+    return { events, eligibleBins };
+  }
+
+  const SentinelAnomalies = { analyze };
+  globalThis.SentinelAnomalies = SentinelAnomalies;
+  if (isCommonJS) module.exports = SentinelAnomalies;
+})();
+
+// SPDX-License-Identifier: Apache-2.0
+(function () {
+  "use strict";
+
   const MAX_FRAMES = 480;
   const MAX_BINS = 640;
 
@@ -395,7 +503,7 @@
   // indices; missing slots are never part of an occupancy denominator.
   function analyze(frames, threshold = -65, start = 0, end = frames.length) {
     if (!Array.isArray(frames) || frames.length > MAX_FRAMES) {
-      throw new TypeError("Expected at most 480 synthetic frames");
+      throw new TypeError("Expected at most 480 frames");
     }
     if (!Number.isFinite(threshold)) throw new TypeError("Expected a finite threshold");
     if (
@@ -419,6 +527,7 @@
     let byBin = null;
     let observed = 0;
     let occupiedCells = 0;
+    let totalCells = 0;
 
     // Validate shape and samples for the entire recording, even when the window
     // has no data. Its bin width still comes from the recording's observed rows.
@@ -438,8 +547,13 @@
       let hits = 0;
       for (let j = 0; j < row.length; j++) {
         const db = row[j];
+        if (db === null) {
+          if (inWindow) byBin[j].missing = (byBin[j].missing || 0) + 1;
+          continue;
+        }
         if (!Number.isFinite(db)) throw new TypeError("Expected finite relative dB samples");
         if (!inWindow) continue;
+        totalCells++;
         const bin = byBin[j];
         if (db >= threshold) {
           hits++;
@@ -458,7 +572,10 @@
     }
 
     if (byBin === null) byBin = makeBins(MAX_BINS);
-    if (observed > 0) for (const bin of byBin) bin.ratio = bin.hits / observed;
+    for (const bin of byBin) {
+      const samples = observed - (bin.missing || 0);
+      if (samples) bin.ratio = bin.hits / samples;
+    }
     return {
       start,
       end,
@@ -468,7 +585,7 @@
       byBin,
       byFrame,
       occupiedCells,
-      totalCells: observed * byBin.length,
+      totalCells,
     };
   }
 
@@ -481,6 +598,10 @@
 "use strict";
 globalThis.SentinelHistory = {
   attach({
+    source,
+    prefix,
+    floor,
+    ceiling,
     frames,
     bins,
     stepMs,
@@ -512,7 +633,7 @@ globalThis.SentinelHistory = {
     function refresh() {
       const interval = $("interval").value;
       const start = Number(interval) || 0,
-        end = interval === "all" ? frames.length : start + 120;
+        end = interval === "all" ? frames.length : Math.min(frames.length, start + 30000 / stepMs);
       data = SentinelOccupancy.analyze(frames, Number($("cutoff").value), start, end);
       frame = clamp(frame, start, end - 1);
       spans = [];
@@ -521,12 +642,12 @@ globalThis.SentinelHistory = {
         if (!row) continue;
         let j = 0;
         while (j < bins) {
-          if (row[j] < data.threshold) {
+          if (row[j] === null || row[j] < data.threshold) {
             j++;
             continue;
           }
           const low = j++;
-          while (j < bins && row[j] >= data.threshold) j++;
+          while (j < bins && row[j] !== null && row[j] >= data.threshold) j++;
           spans.push([i, low, j]);
         }
       }
@@ -547,21 +668,23 @@ globalThis.SentinelHistory = {
       const t = (i) => left + ((i - start) * width) / n;
       const x = (b) => left + (b * width) / bins;
       const y = (b) => bottom - (b * height) / bins;
-      const db = (v) => top + ((-20 - v) * height) / 90;
+      const db = (v) => top + ((ceiling - v) * height) / (ceiling - floor);
       const frequency = el === distribution;
       const ticks = width < 520 ? 4 : 8;
       c.fillStyle = el === map ? "#182844" : "#0b121e";
       c.fillRect(left, top, width, height);
+      const low = hz(0) / 1e6,
+        span = (hz(bins) - hz(0)) / 1e6;
       const marks = frequency
         ? [0, 50, 100]
         : el === map
-          ? [902, 904, 906, 908, 910]
-          : [-110, -65, -20];
+          ? [0, 1, 2, 3, 4].map((j) => low + (j * span) / 4)
+          : [floor, (floor + ceiling) / 2, ceiling];
       for (const value of marks) {
         const yy = frequency
           ? bottom - (height * value) / 100
           : el === map
-            ? bottom - (height * (value - 902)) / 8
+            ? bottom - (height * (value - low)) / span
             : db(value);
         text(c, value + (frequency ? "%" : ""), left - 6, yy, "right");
         line(c, left, yy, right, yy, grid);
@@ -570,7 +693,7 @@ globalThis.SentinelHistory = {
         const xx = left + (width * j) / ticks;
         line(c, xx, top, xx, bottom, grid);
         {
-          const val = frequency ? 902 + (8 * j) / ticks : seconds(start + (n * j) / ticks);
+          const val = frequency ? low + (span * j) / ticks : seconds(start + (n * j) / ticks);
           text(
             c,
             val + (j === ticks ? (frequency ? " MHz" : " s") : ""),
@@ -591,7 +714,7 @@ globalThis.SentinelHistory = {
           c.fillRect(x(j), bottom - height * ratio, Math.max(1, width / bins), height * ratio);
         });
         if (byBin[bin].ratio === null) {
-          text(c, "No observed frames", left + width / 2, top + height / 2);
+          text(c, "No samples here", left + width / 2, top + height / 2);
           c.restore();
           return;
         }
@@ -608,6 +731,12 @@ globalThis.SentinelHistory = {
             // Occupied cells can share a pixel, but never extend them into the next time slot.
             c.fillRect(t(i), y(hi), t(i + 1) - t(i), Math.max(1, ((hi - lo) * height) / bins));
           }
+          c.fillStyle = amber;
+          for (let i = start; i < end; i++)
+            frames[i]?.forEach((v, j) => {
+              if (v === null)
+                c.fillRect(t(i), y(j + 1), t(i + 1) - t(i), Math.max(1, height / bins));
+            });
           c.setLineDash([4, 4]);
           line(c, left, y(bin + 0.5), right, y(bin + 0.5), "#fff");
           c.setLineDash([]);
@@ -616,27 +745,28 @@ globalThis.SentinelHistory = {
           line(c, left, db(threshold), right, db(threshold), amber);
           c.setLineDash([]);
           for (let i = start; i < end; i++) {
-            if (!frames[i]) continue;
+            if (frames[i]?.[bin] == null) continue;
             const value = frames[i][bin],
               yy = db(value);
-            if (i > start && frames[i - 1]) line(c, t(i), db(frames[i - 1][bin]), t(i), yy, purple);
+            if (i > start && frames[i - 1]?.[bin] != null)
+              line(c, t(i), db(frames[i - 1][bin]), t(i), yy, purple);
             line(c, t(i), yy, t(i + 1), yy, value >= threshold ? mint : purple, 2);
           }
         }
         // Paint each uninterrupted gap as one strip, after drawing the data.
         for (let i = start; i < end;) {
-          if (frames[i]) {
+          if (frames[i] && (el === map || frames[i][bin] != null)) {
             i++;
             continue;
           }
           const begin = i;
-          while (i < end && !frames[i]) i++;
+          while (i < end && (!frames[i] || (el === trace && frames[i][bin] === null))) i++;
           c.fillStyle = el === map ? "#cb8846" : "#744828";
           c.fillRect(t(begin), top, t(i) - t(begin), height);
         }
         const cursor = t(frame + 0.5);
         line(c, cursor, top, cursor, bottom, "#ecf7ff");
-        if (frames[frame]) {
+        if (frames[frame]?.[bin] != null) {
           const yy = el === map ? y(bin + 0.5) : db(frames[frame][bin]);
           c.beginPath();
           c.arc(cursor, yy, 4, 0, Math.PI * 2);
@@ -651,10 +781,17 @@ globalThis.SentinelHistory = {
     }
     function draw() {
       if (!dialog.open || !data) return;
-      const { byBin, observed, missing, start, end, occupiedCells, totalCells } = data;
+      const { byBin, start, end, occupiedCells, totalCells } = data;
       const selected = byBin[bin],
+        observed = data.observed - (selected.missing || 0),
+        missing = end - start - observed,
         value = frames[frame]?.[bin];
-      const reading = value === undefined ? "Missing frame" : value.toFixed(1) + " dB";
+      const reading =
+        value == null
+          ? value === null
+            ? "Missing bin"
+            : "Missing frame"
+          : value.toFixed(source === "rtl_power-v1" ? 2 : 1) + " dB";
       $("binFrequency").textContent = mhz(bin) + " MHz";
       $("binIndex").textContent = "Bin " + bin;
       $("duty").textContent = pct(selected.ratio);
@@ -669,7 +806,7 @@ globalThis.SentinelHistory = {
       $("lost").textContent = missing + " missing · " + seconds(missing).toFixed(2) + " s";
       $("atTime").textContent = utc(frame).slice(11, 23) + " UTC";
       $("sampleSummary").textContent =
-        reading + (value === undefined ? "" : value >= data.threshold ? " · Occupied" : " · Quiet");
+        reading + (value == null ? "" : value >= data.threshold ? " · Occupied" : " · Quiet");
       $("peak").disabled = selected.peakFrame === null;
       distribution.setAttribute("aria-valuenow", bin);
       distribution.setAttribute(
@@ -749,13 +886,13 @@ globalThis.SentinelHistory = {
       data.byBin.forEach((b, j) =>
         lines.push(
           [
-            "synthetic-v1",
+            source,
             utc(data.start),
             utc(data.end),
             data.threshold,
             hz(j),
-            data.observed,
-            data.missing,
+            data.observed - (b.missing || 0),
+            data.missing + (b.missing || 0),
             b.hits,
             b.ratio,
             b.peakDb,
@@ -763,7 +900,7 @@ globalThis.SentinelHistory = {
           ].join(","),
         ),
       );
-      download(lines, "sentinel-synthetic-bins.csv");
+      download(lines, prefix + "bins.csv");
     };
     $("saveTrace").onclick = () => {
       const lines = [
@@ -774,37 +911,56 @@ globalThis.SentinelHistory = {
           v = frames[i]?.[bin];
         lines.push(
           [
-            "synthetic-v1",
+            source,
             i,
             utc(i),
             data.threshold,
             hz(bin),
             v,
-            v === undefined ? "missing" : v >= data.threshold ? "occupied" : "quiet",
+            v == null ? "missing" : v >= data.threshold ? "occupied" : "quiet",
             hits,
           ].join(","),
         );
       });
-      download(lines, "sentinel-synthetic-history.csv");
+      download(lines, prefix + "history.csv");
     };
     const observer = new ResizeObserver(draw);
     for (const el of [distribution, map, trace]) observer.observe(el);
+    return () => observer.disconnect();
   },
 };
 
 // SPDX-License-Identifier: Apache-2.0
 "use strict";
 (() => {
+  const template = document.getElementById("viewer").cloneNode(true);
+  let dispose;
+  function switchTo(input) {
+    if (dispose) {
+      dispose();
+      document.getElementById("viewer").replaceWith(template.cloneNode(true));
+    }
+    dispose = mount(input, switchTo);
+  }
+  switchTo(Replay.generate());
+})();
+
+function mount(input, switchTo) {
   const $ = (id) => document.getElementById(id);
-  const { frames, signals, startMs, stepMs, lowHz, binHz } = Replay.generate();
+  const { frames, signals, startMs, stepMs, lowHz, binHz } = input;
+  const measured = Object.hasOwn(input, "warnings");
+  const source = measured ? (input.phase ? "rtl_power-v2" : "rtl_power-v1") : "synthetic-v1";
+  const prefix = measured ? "sentinel-radio-" : "sentinel-synthetic-";
   const count = frames.length,
     bins = frames[0].length,
-    history = 120;
+    history = 30000 / stepMs;
+  let floor = -110,
+    ceiling = -20;
   const colors = ["#74ebd5", "#ffbe72", "#b69aff", "#78bcff"];
   const labels = ["Steady carrier", "Wide burst", "Drifting tone", "Periodic beacon"];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const hz = (bin) => lowHz + bin * binHz;
-  const mhz = (bin) => (hz(bin) / 1e6).toFixed(4);
+  const mhz = (bin) => (hz(bin) / 1e6).toFixed(measured ? 7 : 4);
   const utc = (i) => new Date(startMs + i * stepMs).toISOString();
   const icons = {
     bars: "M3 19V13M8 19V5M13 19V10M18 19V3M23 19V14",
@@ -829,9 +985,9 @@ globalThis.SentinelHistory = {
   }
   document.querySelectorAll("[data-icon]").forEach((el) => icon(el, el.dataset.icon));
   const state = {
-    frame: 326,
-    track: 1,
-    bin: 250,
+    frame: measured ? 0 : 326,
+    track: measured ? -1 : 1,
+    bin: measured ? 128 : 250,
     zoom: 1,
     hold: false,
     loop: false,
@@ -857,7 +1013,7 @@ globalThis.SentinelHistory = {
 
   // Cache cumulative maxima so reverse seeks cannot preserve future measurements.
   const maxima = [];
-  let maxRow = new Float32Array(bins).fill(-Infinity);
+  let maxRow = new Float64Array(bins).fill(-Infinity);
   const samples = document.createElement("canvas");
   samples.width = bins;
   samples.height = count;
@@ -874,9 +1030,14 @@ globalThis.SentinelHistory = {
   ];
   frames.forEach((row, i) => {
     if (row) {
-      maxRow = maxRow.map((v, j) => Math.max(v, row[j]));
+      maxRow = maxRow.map((v, j) => (row[j] === null ? v : Math.max(v, row[j])));
       row.forEach((value, j) => {
-        const stop = clamp((value + 105) / 80, 0, 1) * 6;
+        if (value === null) {
+          bitmap.data.set([255, 196, 107, 255], ((count - 1 - i) * bins + j) * 4);
+          return;
+        }
+        const stop =
+          clamp(measured ? (value - floor) / (ceiling - floor) : (value + 105) / 80, 0, 1) * 6;
         const a = Math.min(5, Math.floor(stop));
         const offset = ((count - 1 - i) * bins + j) * 4;
         for (let k = 0; k < 3; k++)
@@ -933,7 +1094,7 @@ globalThis.SentinelHistory = {
     const row = frames[state.frame],
       right = left + width,
       bottom = top + height;
-    const y = (value) => top + (height * (-20 - value)) / 90;
+    const y = (value) => top + (height * (ceiling - value)) / (ceiling - floor);
     const tickCount = w < 310 && state.zoom > 1 ? 1 : w < 500 ? 2 : w < 900 ? 4 : 8;
     c.fillStyle = "#0b121e";
     c.fillRect(left, top, width, height);
@@ -970,7 +1131,8 @@ globalThis.SentinelHistory = {
         line(c, left, yy, right, yy, "#ffffff23");
       }
     } else {
-      for (let db = -20; db >= -110; db -= 15) {
+      for (let k = 0; k <= 6; k++) {
+        const db = Math.round((ceiling - (k * (ceiling - floor)) / 6) * 10) / 10;
         text(c, String(db), left - 7, y(db), "right");
         line(c, left, y(db), right, y(db), "#233045");
       }
@@ -979,7 +1141,9 @@ globalThis.SentinelHistory = {
       const b = start + (j * span) / tickCount,
         xx = x(b);
       line(c, xx, top, xx, bottom, water ? "#ffffff28" : "#233045");
-      const val = (hz(b) / 1e6).toFixed(state.zoom === 1 ? 0 : 4);
+      const val = (hz(b) / 1e6).toFixed(
+        measured ? (state.zoom === 1 ? 2 : 4) : state.zoom === 1 ? 0 : 4,
+      );
       text(
         c,
         val + (j === tickCount ? " MHz" : ""),
@@ -992,9 +1156,25 @@ globalThis.SentinelHistory = {
     c.beginPath();
     c.rect(left, top, width, height);
     c.clip();
-    const cursor = x(state.bin);
-    if (!water && row) {
+    const cursor = x(state.bin + (measured ? 0.5 : 0));
+    if (!water) {
       function trace(data, stroke, fill) {
+        if (measured) {
+          c.fillStyle = stroke;
+          for (let j = start; j < start + span; j++) {
+            if (!Number.isFinite(data[j])) continue;
+            const yy = y(data[j]);
+            if (fill) {
+              c.fillStyle = "#61eed233";
+              c.fillRect(x(j), yy, width / span, bottom - yy);
+              c.fillStyle = stroke;
+            }
+            c.fillRect(x(j), yy, width / span, 2);
+            if (j > start && Number.isFinite(data[j - 1]))
+              line(c, x(j), y(data[j - 1]), x(j), yy, stroke);
+          }
+          return;
+        }
         c.beginPath();
         for (let j = start; j < start + span; j++) c.lineTo(x(j), y(data[j]));
         c.lineTo(right, y(data[start + span - 1]));
@@ -1012,17 +1192,18 @@ globalThis.SentinelHistory = {
         }
       }
       if (state.hold) trace(maxima[state.frame], "#ffc46b", false);
-      trace(row, "#61eed2", true);
+      if (row) trace(row, "#61eed2", true);
       signals.forEach((s, i) => {
         const b = s.binAt(state.frame),
           xx = x(b);
-        if (!s.activeAt(state.frame) || b < start || b >= start + span) return;
+        if (!row || !s.activeAt(state.frame) || b < start || b >= start + span) return;
         c.fillStyle = colors[i];
         c.beginPath();
         c.arc(xx, y(row[b]), 3.4, 0, Math.PI * 2);
         c.fill();
       });
-    } else if (!water)
+    }
+    if (!water && !row)
       text(
         c,
         "Missing frame · No samples",
@@ -1034,7 +1215,7 @@ globalThis.SentinelHistory = {
     if (row || water) {
       c.setLineDash([4, 4]);
       line(c, cursor, top, cursor, bottom, "#efffffcd");
-      if (!water) {
+      if (!water && row[state.bin] !== null) {
         c.setLineDash([]);
         c.beginPath();
         c.arc(cursor, y(row[state.bin]), 5, 0, 2 * Math.PI);
@@ -1079,7 +1260,12 @@ globalThis.SentinelHistory = {
     const { c, w, h } = surface($("overview"));
     const size = w / count;
     frames.forEach((row, i) => {
-      const v = row ? signals.reduce((total, s) => total + (row[s.binAt(i)] + 105) / 320, 0) : 1;
+      const v =
+        measured && row
+          ? (Math.max(...row.filter(Number.isFinite)) - floor) / (ceiling - floor)
+          : row
+            ? signals.reduce((total, s) => total + (row[s.binAt(i)] + 105) / 320, 0)
+            : 1;
       const height = clamp(v * h, 2, h);
       c.fillStyle = !row ? "#ffc46b" : i <= state.frame ? "#54c9b7" : "#40536b";
       c.fillRect(i * size, (h - height) / 2, Math.max(1, size * 0.72), height);
@@ -1093,12 +1279,15 @@ globalThis.SentinelHistory = {
     if (s) state.bin = s.binAt(i);
     $("tracking").textContent = s ? "Following " + s.name.toLowerCase() : "Pinned bin";
     $("frequency").textContent = mhz(state.bin);
-    $("power").textContent = row ? row[state.bin].toFixed(1) + " dB" : "No data";
+    $("power").textContent =
+      row?.[state.bin] != null ? row[state.bin].toFixed(measured ? 2 : 1) + " dB" : "No data";
     $("notice").textContent = !row
       ? "Missing frame · Power unavailable"
-      : s && !s.activeAt(i)
-        ? "Quiet interval · Showing noise floor"
-        : "";
+      : row[state.bin] === null
+        ? "Missing bin · Power unavailable"
+        : s && !s.activeAt(i)
+          ? "Quiet interval · Showing noise floor"
+          : "";
     $("bin").textContent = state.bin;
     $("seek").value = i;
     $("stamp").textContent = utc(i).slice(11, 23) + " UTC";
@@ -1169,7 +1358,10 @@ globalThis.SentinelHistory = {
   $("play").onclick = play;
   $("back").onclick = () => seek(state.frame - 1);
   $("next").onclick = () => seek(state.frame + 1);
-  $("gap").onclick = () => seek(frames.indexOf(null));
+  $("gap").onclick = () => {
+    const next = frames.findIndex((row, i) => i > state.frame && !row && frames[i - 1]);
+    seek(next < 0 ? frames.indexOf(null) : next);
+  };
   $("seek").oninput = (e) => seek(Number(e.target.value));
   $("rate").onchange = () => {
     if (state.playing) schedule();
@@ -1197,9 +1389,9 @@ globalThis.SentinelHistory = {
     $("help").showModal();
   };
   $("close").onclick = () => $("help").close();
-  document.addEventListener("visibilitychange", () => {
+  document.onvisibilitychange = () => {
     if (document.hidden) pause();
-  });
+  };
   for (const el of [$("spectrum"), $("waterfall")]) {
     el.onclick = (e) => {
       const { left, top, width, height, start, span } = windowFor(el);
@@ -1212,11 +1404,14 @@ globalThis.SentinelHistory = {
       state.track = -1;
       state.bin =
         start +
-        Math.min(span - 1, Math.floor((dx / width) * span + (el.id === "spectrum" ? 0.5 : 0)));
+        Math.min(
+          span - 1,
+          Math.floor((dx / width) * span + (!measured && el.id === "spectrum" ? 0.5 : 0)),
+        );
       seek(time);
     };
   }
-  document.addEventListener("keydown", (e) => {
+  document.onkeydown = (e) => {
     if (
       e.altKey ||
       e.ctrlKey ||
@@ -1224,6 +1419,7 @@ globalThis.SentinelHistory = {
       $("help").open ||
       $("catalog").open ||
       $("analysis").open ||
+      $("findings").open ||
       e.target.matches("input,select")
     )
       return;
@@ -1246,14 +1442,16 @@ globalThis.SentinelHistory = {
       render();
       announce();
     } else seek(state.frame + step);
-  });
+  };
   $("export").onclick = () => {
     const i = state.frame,
       row = frames[i];
     if (!row) return;
     const lines = ["source,frame_index,utc,frequency_hz,relative_db"];
-    row.forEach((v, j) => lines.push(["synthetic-v1", i, utc(i), hz(j), v.toFixed(4)].join(",")));
-    download(lines, "sentinel-synthetic-" + i + ".csv");
+    row.forEach((v, j) =>
+      lines.push([source, i, utc(i), hz(j), measured ? v : v.toFixed(4)].join(",")),
+    );
+    download(lines, prefix + i + ".csv");
   };
   function download(lines, name) {
     const url = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv" }));
@@ -1263,6 +1461,114 @@ globalThis.SentinelHistory = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
+  let candidates = [];
+  function showCandidates() {
+    $("findQuality").textContent = measured
+      ? [input.state, "Absolute frequency unverified", ...SentinelRecording.describe(input)].join(
+          " · ",
+        )
+      : "Synthetic replay · Simulated signals";
+    const report = SentinelAnomalies.analyze(frames, Number($("rise").value));
+    candidates = report.events;
+    $("exportFind").disabled = !candidates.length;
+    $("findSummary").textContent = !report.eligibleBins
+      ? "Need at least eight observed samples in a frequency bin."
+      : candidates.length +
+        " candidates · " +
+        report.eligibleBins +
+        " eligible bins · " +
+        (candidates.length > 100
+          ? "Top 100 shown. CSV includes all."
+          : "Ranked by rise over median.");
+    const list = $("findList");
+    list.replaceChildren();
+    for (const item of candidates.slice(0, 100)) {
+      const button = document.createElement("button");
+      const reading = document.createElement("strong");
+      reading.textContent = "+" + item.riseDb.toFixed(2) + " dB";
+      const summary = document.createElement("span");
+      summary.textContent =
+        mhz(item.peakBin) +
+        " MHz · " +
+        utc(item.peakFrame).slice(11, 23) +
+        " UTC · " +
+        seconds(item) +
+        " s";
+      const details = document.createElement("small");
+      details.textContent =
+        "Median " +
+        item.baselineDb.toFixed(2) +
+        " → peak " +
+        item.peakDb.toFixed(2) +
+        " dB · Required rise " +
+        item.requiredDb.toFixed(2) +
+        " dB · " +
+        item.observations +
+        " samples";
+      const plot = document.createElement("canvas");
+      plot.width = count;
+      plot.height = 42;
+      plot.setAttribute("aria-hidden", "true");
+      const c = plot.getContext("2d");
+      const values = frames.map((row) => row?.[item.peakBin]);
+      const high = Math.max(...values.filter(Number.isFinite));
+      values.forEach((value, i) => {
+        if (value == null) {
+          c.fillStyle = "#ffc46b";
+          c.fillRect(i, 0, 1, 42);
+          return;
+        }
+        const h = Math.max(2, (40 * (value - item.baselineDb)) / (high - item.baselineDb));
+        c.fillStyle =
+          i === item.peakFrame ? "#fff" : i >= item.start && i < item.end ? "#69efd2" : "#496985";
+        c.fillRect(i, 42 - h, 1, h);
+      });
+      button.append(reading, summary, details, plot);
+      button.onclick = () => {
+        $("findings").close();
+        state.track = -1;
+        state.bin = item.peakBin;
+        seek(item.peakFrame);
+        $("spectrum").focus();
+      };
+      list.append(button);
+    }
+    list.scrollTop = 0;
+  }
+  $("find").onclick = () => {
+    pause();
+    showCandidates();
+    $("findings").showModal();
+  };
+  $("rise").onchange = showCandidates;
+  $("dismissFind").onclick = () => $("findings").close();
+  $("exportFind").onclick = () => {
+    const lines = [
+      "source,start_utc,end_exclusive_utc,peak_utc,peak_hz,peak_relative_db,median_relative_db,rise_db,required_db,minimum_db,observations,low_hz,high_hz,capture_state,pll_phase,diagnostic_warning",
+    ];
+    for (const e of candidates)
+      lines.push(
+        [
+          source,
+          utc(e.start),
+          utc(e.end),
+          utc(e.peakFrame),
+          hz(e.peakBin),
+          e.peakDb,
+          e.baselineDb,
+          e.riseDb,
+          e.requiredDb,
+          $("rise").value,
+          e.observations,
+          hz(e.lowBin),
+          hz(e.highBin),
+          input.state ?? "synthetic",
+          input.phase ?? (measured ? "unknown" : "n/a"),
+          !!input.warnings?.length,
+        ].join(","),
+      );
+    download(lines, prefix + "anomalies.csv");
+  };
   let events = [];
   const seconds = (e) => (((e.end - e.start) * stepMs) / 1000).toFixed(2);
   function refreshEvents() {
@@ -1271,9 +1577,13 @@ globalThis.SentinelHistory = {
     if ($("order").value === "power") events.sort((a, b) => b.peakDb - a.peakDb);
     if ($("order").value === "duration") events.sort((a, b) => b.end - b.start - (a.end - a.start));
     $("total").textContent =
-      threshold === -65 ? events.length : events.length + " ≥ " + threshold + " dB";
+      measured || threshold === -65 ? events.length : events.length + " ≥ " + threshold + " dB";
     $("resultCount").textContent = events.length
-      ? events.length + " events at or above " + threshold + " relative dB · Synthetic data"
+      ? events.length +
+        " events at or above " +
+        threshold +
+        " relative dB · " +
+        (measured ? "Recording" : "Synthetic data")
       : "No events at this threshold. Try a lower value.";
     $("eventExport").disabled = !events.length;
     const results = $("results");
@@ -1283,7 +1593,7 @@ globalThis.SentinelHistory = {
       row.className = "eventGrid eventRow";
       const start = utc(event.start).slice(11, 23);
       const frequency = mhz(event.peakBin);
-      const level = event.peakDb.toFixed(1);
+      const level = event.peakDb.toFixed(measured ? 2 : 1);
       row.setAttribute(
         "aria-label",
         "Start " +
@@ -1333,22 +1643,26 @@ globalThis.SentinelHistory = {
     for (const e of events)
       lines.push(
         [
-          "synthetic-v1",
+          source,
           $("threshold").value,
           utc(e.start),
           utc(e.end),
           seconds(e),
           utc(e.peakFrame),
           hz(e.peakBin),
-          e.peakDb.toFixed(4),
+          measured ? e.peakDb : e.peakDb.toFixed(4),
           hz(e.lowBin),
           hz(e.highBin),
         ].join(","),
       );
-    download(lines, "sentinel-synthetic-events.csv");
+    download(lines, prefix + "events.csv");
   };
   refreshEvents();
-  SentinelHistory.attach({
+  const detach = SentinelHistory.attach({
+    source,
+    prefix,
+    floor,
+    ceiling,
     frames,
     bins,
     stepMs,
@@ -1374,4 +1688,9 @@ globalThis.SentinelHistory = {
   const observer = new ResizeObserver(render);
   for (const el of [$("spectrum"), $("waterfall"), $("overview")]) observer.observe(el);
   render();
-})();
+  return () => {
+    pause();
+    detach();
+    observer.disconnect();
+  };
+}
