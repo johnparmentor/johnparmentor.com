@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 root = Path(__file__).parent / "site"
-files = {"resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "_headers"}
+files = {"resume.html", "resume.css", "John-Armentor-Resume.pdf", "404.html", "index.html", "style.css", "mark.svg", "stack.svg", "site.js", "sentinel.html", "sentinel.svg", "sentinel.js", "sentinel.css", "_headers"}
 assert {p.name for p in root.iterdir()} == files
 assert all(p.is_file() and not p.is_symlink() for p in root.iterdir())
 
@@ -32,17 +32,19 @@ class Page(HTMLParser):
                     assert key == "href" and url.scheme == "https"
                     assert url.netloc in {"www.linkedin.com", "github.com", "johnparmentor.com"}
                 else:
-                    assert value in ("/", "./") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
+                    assert value in ("/", "./", "/#work", "/sentinel") or "/" + value.lstrip("/") in {"/" + f for f in files - {"_headers"}}
 
 
-for name in ("index.html", "404.html", "resume.html"):
+for name in ("index.html", "404.html", "resume.html", "sentinel.html"):
     page = Page()
     page.feed((root / name).read_text(encoding="utf-8"))
     page.close()
     assert page.headings == 1
     assert page.targets <= page.ids
     if name == "index.html":
-        assert {"budget", "limit", "amount", "result"} <= page.ids
+        assert {"budget", "limit", "amount", "result", "sentinel"} <= page.ids
+    if name == "sentinel.html":
+        assert {"spectrum", "waterfall", "occupancy", "events"} <= page.ids
 
 headers = (root / "_headers").read_text(encoding="utf-8")
 for directive in ("default-src 'none'", "frame-ancestors 'none'", "script-src 'self'", "nosniff"):

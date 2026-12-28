@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>John Armentor · DevSecOps</title>
-<meta name="description" content="John Armentor builds open-source tools for safer container deployments on small Linux hosts. Explore Anchorholt, the Go reader and an interactive capacity demo.">
+<meta name="description" content="John Armentor builds open-source tools for safer container deployments on small Linux hosts. Explore Anchorholt and SENTINEL’s interactive radio spectrum dashboard.">
 <link rel="canonical" href="https://johnparmentor.com/">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -40,6 +40,13 @@
 <h3>Anchorholt Reader</h3>
 <p>I built a Go service that renders documentation over a Unix socket. It checks a staged edition before it goes live. The release workflow compares the tagged executable with the build from main.</p>
 <div class="links"><a href="https://github.com/johnparmentor/anchorholt-reader">View source ↗</a><a href="https://github.com/johnparmentor/anchorholt-reader/releases">Releases ↗</a></div>
+</article>
+<article id="sentinel">
+<div class="row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 31h6l3-13 4 13 6-26 5 26 4-18 3 18h5"/></svg><span class="meta">SENTINEL · Python · JavaScript · SDR</span></div>
+<h3>How busy is a radio frequency?</h3>
+<p>I built SENTINEL to see when a signal appears, how long it lasts and where the receiver missed a measurement. A Raspberry Pi reads power from a USB radio. My private dashboard shows those readings as a waterfall, with frequency across the screen and time running down it.</p>
+<p>Try the two-minute simulation below. Open <strong>Occupancy</strong> at 905.125 MHz. The burst reaches the threshold in 132 of 477 readings, or 27.7%. Three missing readings are left out of the calculation. You can inspect every frame in your browser without connecting to my receiver.</p>
+<div class="links"><a href="/sentinel">Open dashboard →</a><a href="https://github.com/johnparmentor/sentinel">View source ↗</a><a href="https://github.com/johnparmentor/sentinel/blob/main/ROADMAP.md">Roadmap ↗</a></div>
 </article>
 </div>
 </section>
