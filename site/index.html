@@ -13,45 +13,44 @@
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
-<a class="brand" href="#top" aria-label="John Armentor home"><img src="mark.svg" width="36" height="36" alt="">JA<span> / </span>DevSecOps</a>
+<a class="brand" href="#top" aria-label="John Armentor home"><img src="mark.svg" width="48" height="40" alt=""></a>
 <nav aria-label="Main"><a href="#work">Projects</a><a href="#lab">Demo</a><a href="#skills">Skills</a><a class="external" href="https://github.com/johnparmentor">GitHub ↗</a></nav>
 </div></header>
-<main id="main" class="wrap">
+<main id="main">
 <section class="hero" aria-labelledby="name">
-<div>
-<p class="tag"><i></i> Software engineer · DevSecOps</p>
-<h1 id="name">John <br>Armentor<span>.</span></h1>
-<p class="intro">I build cloud integrations in C# and Azure. In my open-source work, I test how small Linux hosts can update containers safely.</p>
-<div class="actions"><a class="button" href="resume.html">Read résumé <span aria-hidden="true">↗</span></a><a href="John-Armentor-Resume.pdf" download>Download PDF ↓</a></div>
+<div class="wrap">
+<p class="tag">Software engineer <span>/</span> DevSecOps</p>
+<h1 id="name">John <br>Armentor</h1>
+<p class="intro">I build cloud integrations with C# and Azure. My open-source projects focus on safe container updates and radio signal analysis on small Linux hosts.</p>
+<div class="actions"><a class="button" href="resume.html">View résumé <span aria-hidden="true">↗</span></a><a href="John-Armentor-Resume.pdf" download>Download PDF ↓</a></div>
 </div>
-<figure><img src="stack.svg" width="560" height="490" alt="Exploded view of a server with three layers for the application, container and host."></figure>
 </section>
+<div class="wrap">
 <section id="work" class="block">
-<div class="heading"><h2>Selected work</h2><span class="meta">01 / PROJECTS</span></div>
+<div class="heading"><span class="meta">/ 01</span><h2>Selected work</h2></div>
 <div class="cards">
 <article>
-<div class="row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="5" width="36" height="30" rx="6"/><path d="m10 14 6 6-6 6m10 0h10"/></svg><span class="meta">Python · CLI</span></div>
+<div class="meta">Python · CLI</div>
 <h3>Anchorholt</h3>
-<p>Will the next container fit while the old one is still running? I built an offline check that accounts for neighboring services and reports exactly where the rollout exceeds its budget.</p>
-<div class="links"><a href="https://github.com/johnparmentor/anchorholt">View source ↗</a><a href="#lab">Try the math ↓</a></div>
+<p>An offline CLI that checks whether a Linux host has enough memory to run both versions of a container during a rolling update.</p>
+<div class="links"><a href="https://github.com/johnparmentor/anchorholt">View source ↗</a><a href="#lab">Try demo ↓</a></div>
 </article>
 <article>
-<div class="row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 16 9v16l-16 9-16-9V12zM4 12l16 9 16-9M20 21v16M12 8l16 9v6"/></svg><span class="meta">Go · ARM64</span></div>
+<div class="meta">Go · ARM64</div>
 <h3>Anchorholt Reader</h3>
-<p>I built a Go service that renders documentation over a Unix socket. It checks a staged edition before it goes live. The release workflow compares the tagged executable with the build from main.</p>
+<p>A Go service that delivers documentation over a Unix socket. Its release workflow checks that the ARM64 executable matches the build from main.</p>
 <div class="links"><a href="https://github.com/johnparmentor/anchorholt-reader">View source ↗</a><a href="https://github.com/johnparmentor/anchorholt-reader/releases">Releases ↗</a></div>
 </article>
 <article id="sentinel">
-<div class="row"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 31h6l3-13 4 13 6-26 5 26 4-18 3 18h5"/></svg><span class="meta">SENTINEL · Python · JavaScript · SDR</span></div>
-<h3>Why does a quiet frequency suddenly stand out?</h3>
-<p>I built SENTINEL to find changes in radio activity. A USB receiver on my Raspberry Pi measures power across 256 frequency bins. I compare each bin with its own history and keep track of missing readings so an outage can’t masquerade as silence.</p>
-<p>Try the <strong>Sudden burst</strong> and <strong>Steady carrier</strong> examples. The louder signal gets no anomaly rank. Then compare two repeating patterns to see why one missing minute matters. I ran an hour of synthetic data through the same analysis code I use on the Pi. The public dashboard runs in your browser with no access to my receiver.</p>
-<div class="links"><a href="/sentinel">Explore signal research →</a><a href="https://github.com/johnparmentor/sentinel">View source ↗</a><a href="https://github.com/johnparmentor/sentinel/blob/main/ROADMAP.md">Roadmap ↗</a></div>
+<div class="meta">Python · JavaScript · SDR</div>
+<h3>SENTINEL</h3>
+<p>A radio spectrum monitor that compares each frequency with its own history. Explore synthetic signals to see how it distinguishes a sudden burst from a steady carrier.</p>
+<div class="links"><a href="/sentinel">Explore demo →</a><a href="https://github.com/johnparmentor/sentinel">View source ↗</a><a href="https://github.com/johnparmentor/sentinel/blob/main/ROADMAP.md">Roadmap ↗</a></div>
 </article>
 </div>
 </section>
 <section class="block" id="lab">
-<div class="heading"><h2>Will it fit?</h2><span class="meta">02 / DEMO</span></div>
+<div class="heading"><span class="meta">/ 02</span><h2>Will it fit?</h2></div>
 <div class="lab">
 <div><h3>One update, three containers</h3><p>Two services reserve 128 MiB each. During an update, the new version starts before the old one stops. That brief overlap needs another 128 MiB.</p><p>Adjust the memory budget to see when the update fits. This example runs entirely in your browser.</p></div>
 <div class="model">
@@ -63,7 +62,7 @@
 </div></div>
 </section>
 <section id="skills" class="block">
-<div class="heading"><h2>Engineering skills</h2><span class="meta">03 / SKILLS</span></div>
+<div class="heading"><span class="meta">/ 03</span><h2>Engineering skills</h2></div>
 <dl>
 <div><dt>Cloud integration</dt><dd>Azure Functions, Service Bus, API Management, AWS Lambda and S3</dd></div>
 <div><dt>Development</dt><dd>C#, .NET, TypeScript, React, Go and Python</dd></div>
@@ -72,6 +71,7 @@
 </dl>
 <p class="print-only">johnparmentor.com · github.com/johnparmentor</p>
 </section>
+</div>
 </main>
 <footer class="wrap"><span>John Armentor</span><a href="https://github.com/johnparmentor">GitHub ↗</a><a href="https://www.linkedin.com/in/john-armentor">LinkedIn ↗</a><a href="https://github.com/johnparmentor/johnparmentor.com">Site source ↗</a><a href="#top">Back to top ↑</a></footer>
 </body></html>
