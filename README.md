@@ -1,6 +1,9 @@
 # johnparmentor.com
 
-My résumé, a synthetic SENTINEL research dashboard with four minute-by-minute signal studies and a separate spectrum replay and an interactive example of memory use during a rolling update. The example uses fixed numbers and runs in the browser. It has no connection to a live deployment.
+[John Armentor’s website](https://johnparmentor.com/) runs on Cloudflare Pages. The static site contains an HTML and PDF résumé and two interactive projects.
+
+- [SENTINEL](https://johnparmentor.com/sentinel) explores four synthetic signal histories and a separate spectrum replay.
+- The Anchorholt example shows how much memory a rolling update needs. It runs in the browser with fixed inputs.
 
 ## Local preview
 
@@ -12,6 +15,8 @@ Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` f
 
 Run `python -ISB test_site.py` and `node --check site/site.js`. Check that the slider reports a deficit below 384 MiB and fits at 384 MiB. Edit site/resume.html and site/resume.css together. Open /resume.html in Chromium, print to PDF with headers and footers off and save the single Letter page as site/John-Armentor-Resume.pdf. Check the links and text before committing.
 
-Deploy only the contents of `site/` from a clean, tested main commit using Cloudflare Pages Direct Upload. After publishing, check HTTPS, response headers and an unknown route for HTTP 404.
+Merge reviewed changes to `main`. GitHub Actions runs **Website / Site checks**. A separate publisher checks the successful revision and uploads approved files from `site/` through Cloudflare Pages Direct Upload. Review changes to the file list, workflow and response headers with the publisher configuration.
+
+Verify the HTML résumé and PDF, both interactive examples, HTTPS, response headers, the `www` redirect and a missing route returning HTTP 404.
 
 Code is licensed under Apache-2.0. Please replace my name, résumé text and personal links if you reuse the site.
