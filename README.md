@@ -9,7 +9,7 @@
 
 Run `python -m http.server 8080 --bind 127.0.0.1 --directory site` and open http://127.0.0.1:8080/. The preview server does not apply Cloudflare Pages headers.
 
-Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves sentinel.html at /sentinel. For local HTTP preview open /sentinel.html.
+Regenerate the static demo with `python -ISB import_demo.py ../sentinel-radio` from the pinned Apache-2.0 SENTINEL source. Edit the public dashboard layout in `dashboard.css` and the shared canvas and stylesheet palette in `import_demo.py` before regenerating. The import adds site navigation and bundles local scripts with the license. No receiver, real data or API is deployed. Cloudflare serves sentinel.html at /sentinel. For local HTTP preview open /sentinel.html.
 
 ## Checks and release
 

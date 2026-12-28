@@ -42,7 +42,7 @@
     <div id="caseReadout" aria-live="polite"></div>
   </section>
   <details><summary>How does SENTINEL decide?</summary>
-    <p>Each second, subtract the median across the band. For each minute, take the strongest pair of consecutive readings using the lower value. A minute needs 48 usable seconds. Mint marks peaks at least 6 dB above the band median.</p>
+    <p>Each second, subtract the median across the band. For each minute, take the strongest pair of consecutive readings using the lower value. A minute needs 48 usable seconds. Gold marks peaks at least 6 dB above the band median.</p>
     <p>The detector compares a peak with at least five prior usable minutes. A change needs a rise of at least 6 dB and six scaled median absolute deviations, plus 1 dB of raw power support. Rank follows the largest qualifying rise in each peak bin. Ties favor more baseline minutes, then a later peak and a lower bin number.</p>
     <p>A regular pattern requires four equally spaced starts after observed quiet. Missing data breaks the sequence. These examples use the private monitor’s analysis code on generated inputs. They cannot identify a transmitter.</p>
   </details>
@@ -59,7 +59,7 @@
 </div></header>
 <main class="wrap">
   <div class="recording">
-    <button id="toResearch">Signal research →</button>
+    <button id="toResearch">← Study</button>
     <button id="find" aria-haspopup="dialog">Anomalies</button>
     <button id="compare" aria-haspopup="dialog">Compare</button>
     <span>Separate two-minute simulation</span>
@@ -178,7 +178,7 @@
   <canvas id="changePlot" tabindex="0" role="slider" aria-label="Inspect a frequency with arrow keys" aria-valuemin="0"></canvas>
   <p id="changeDetail"></p>
   <div id="changeList"></div>
-  <p>Choose a row to inspect the later peak. A new candidate stayed below the selected cutoff earlier. Stronger means it had already reached that cutoff. Both require two consecutive hits above the earlier peak and noise allowance, plus a raw increase of at least 1 dB over the earlier maximum. Amber marks insufficient coverage.</p>
+  <p>Choose a row to inspect the later peak. A new candidate stayed below the selected cutoff earlier. Stronger means it had already reached that cutoff. Both require two consecutive hits above the earlier peak and noise allowance, plus a raw increase of at least 1 dB over the earlier maximum. Coral marks insufficient coverage.</p>
   <p>A frequency shift, antenna change or interference can also produce a candidate. The comparison cannot identify a transmitter.</p>
 </dialog>
 <dialog id="findings" aria-labelledby="findTitle">
@@ -223,7 +223,7 @@
   <p>The detector groups adjacent bins at or above your chosen relative power threshold. A missing or quiet frame ends an event. Select a row to pause at the peak. Use Events CSV to save the list with UTC times and frequency bounds.</p>
   <h3>Read the plots</h3>
   <p>The spectrum shows one frame. Peak hold adds the maximum observed in each bin up to that frame. Seeking backward also rewinds the maximum.</p>
-  <p>Brighter waterfall colors indicate higher relative power. Newest frames are at the top. Amber hatching marks missing frames. Empty history before the start has no data.</p>
+  <p>Brighter waterfall colors indicate higher relative power. Newest frames are at the top. Coral hatching marks missing frames. Empty history before the start has no data.</p>
   <p>Track miniatures show the last 25 seconds of relative power at each center, except the drifting tone, which shows its changing frequency. Each uses its own vertical scale.</p><h3>Inspect and navigate</h3>
   <p>Click the spectrum to pin a bin or click the waterfall to select a bin and time. Select a track to follow its simulated center, even during quiet intervals. Export CSV saves the selected frame with UTC time and bin frequencies in Hz.</p>
   <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step frames, or move by bin when focused on a plot. <kbd>↑</kbd> <kbd>↓</kbd> Step time on a plot.</p>
