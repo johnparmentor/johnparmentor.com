@@ -293,51 +293,6 @@ footer span { margin-right: auto }
   .project nav { gap: 3vw }
 }
 
-/* Production case study */
-.case-link {
-  display: flex; gap: 20px; align-items: center; margin-bottom: 34px;
-  padding: 16px 20px; background: #191610; color: var(--paper);
-  border-left: 2px solid var(--amber);
-}
-.case-link .meta { flex-shrink: 0 }
-.case-link span:last-child { margin-left: auto; color: var(--amber); font-size: 22px }
-.case-link:hover { background: #302313; text-decoration: none }
-.story .wrap { max-width: 1060px }
-.story .mast { padding-block: 55px }
-.story .mast h1 { font-size: clamp(34px,5vw,68px) }
-.story .brief { font-size: 19px; max-width: min(58%, 560px) }
-.story .mast::before { background-size: 143% auto }
-.outcome, .chapter, .checks div { display: grid; align-items: baseline; gap: 24px }
-.outcome {
-  grid-template-columns: 1fr 1fr; padding: 30px; background: #191610;
-  border-block: 1px solid var(--rule);
-}
-.outcome div:last-child { padding-left: 12%; border-left: 1px solid var(--rule); color: var(--amber) }
-.outcome dt, .checks dt { font: 13px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .1em }
-.outcome dd { font: 400 clamp(26px,3.2vw,42px)/1.2 Arial,sans-serif; color: inherit; margin-top: 6px; letter-spacing: -.04em }
-.chapter { grid-template-columns: 28% 1fr; padding-block: 34px; border-bottom: 1px solid var(--rule) }
-.chapter h2 { font-size: 20px; letter-spacing: .045em; line-height: 1.4 }
-.chapter p+p { margin-top: 15px }
-.checks { margin: 22px 0; padding-left: 20px; border-left: 2px solid var(--amber) }
-.checks div { grid-template-columns: 30% 1fr; gap: 16px; font-size: 16px }
-.checks dt { color: var(--amber) }
-.checks div+div { margin-top: 16px }
-.story-end { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 26px; font: 15px/1.5 var(--mono) }
-@media (max-width: 840px) {
-  .case-link { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; padding: 14px }
-  .case-link span:last-child { grid-area: 1/2/3/3 }
-  .chapter, .checks div { grid-template-columns: 1fr; gap: 8px }
-  .story .mast { padding-block: 32px }
-  .story .mast::before { background-size: 135% auto }
-}
 @media (max-width: 700px) {
-  .story .brief { max-width: 100%; font-size: 17px }
-  .outcome { grid-template-columns: 1fr; padding: 18px; gap: 18px }
-  .outcome div:last-child { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--rule) }
-  .chapter { padding-block: 24px }
   .hero .tag { font-size: clamp(10px,2.75vw,13px); gap: 7px }
 }
-.story .engineering { margin: 0; padding: 0; border: 0 }
-.story .engineering figure { margin: 0 }
-.story .mast .tag { flex-wrap: wrap; row-gap: 4px }
-.story .mast::before { background-position: right center }
