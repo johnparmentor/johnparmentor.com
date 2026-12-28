@@ -85,11 +85,11 @@ html = html.replace('href="sentinel.css">', 'href="sentinel.css">\n  <link rel="
 intro = "Explore an hour of simulated radio activity. Select a frequency to see why it stood out or blended into the baseline."
 assert html.count(intro) == 1
 html = html.replace(intro,
-                    'I monitor radio activity with a Raspberry Pi and a USB radio. Explore a synthetic hour here. '
+                    'A steady signal can be the loudest thing on the dial all day. In this simulated hour, select a frequency to see how it compares with its own recent history. '
                     '<a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a>')
 design = (site.parent / "sentinel-design.html").read_text(encoding="utf-8")
 html = html.replace("</body>", design + "</body>")
-html = html.replace("</head>", '  <script defer src="sentinel.js"></script>\n</head>')
+html = html.replace("</head>", '  <meta name="description" content="SENTINEL finds unusual bursts in radio activity recorded on a Raspberry Pi. Explore a simulated hour and see how gaps in reception affect the results.">\n  <script defer src="sentinel.js"></script>\n</head>')
 html = html.replace('<div class="brand">', '<a class="brand" aria-label="Back to John Armentor’s SENTINEL project" href="index.html#sentinel">')
 html = html.replace("SENTINEL</div>", "SENTINEL</a>")
 html = html.replace("</body>", '<footer class="project"><a href="index.html#sentinel">← John Armentor</a>'

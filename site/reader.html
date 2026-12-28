@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anchorholt Reader · Release validation lab | John Armentor</title>
-<meta name="description" content="Stage a documentation bundle and decide whether to publish it. Inspect recorded Go responses while the browser simulates the rollout.">
+<meta name="description" content="Anchorholt Reader serves documentation offline on a Raspberry Pi. Test a replacement guide while the current edition stays available, then check which release you have.">
 <link rel="canonical" href="https://johnparmentor.com/reader">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -21,7 +21,7 @@
 <div class="mast">
 <p class="tag">Anchorholt Reader</p>
 <h1>Release validation lab</h1>
-<p class="brief">Stage a documentation bundle and decide whether to publish it. Inspect recorded Go responses while the browser simulates the rollout.</p>
+<p class="brief">The guide loads, but is it the version you meant to ship? Try <strong>Unexpected digest</strong> to see a release that passes Reader’s render check and still gets rejected. The lab replays real Go responses and simulates the rollout.</p>
 <a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a>
 </div>
 <noscript>Enable JavaScript to explore the captured responses.</noscript>
@@ -81,7 +81,8 @@
 
 <section class="engineering" id="engineering" aria-labelledby="design-title">
 <h2 id="design-title">How Anchorholt Reader works</h2>
-<p>Reader serves Anchorholt’s documentation on a Raspberry Pi. I wanted to check a new edition without making it visible to anyone reading the current guide.</p>
+<p>A local HTML file would be enough if I just wanted to read the guide offline. I also wanted my deployment script to check the next edition on the Pi before replacing the copy I rely on.</p>
+<p>Reader runs the new guide and its examples through the same Go template that serves the current page. If that works, the script gets a hash of the file Reader actually opened. It can compare that hash with the expected release while the old guide stays in place.</p>
 <figure>
 <figcaption>Architecture / HTTP over a local Unix socket</figcaption>
 <p class="path-label">Active edition</p>
@@ -99,9 +100,9 @@
 </figure>
 <h3>Engineering decisions</h3>
 <dl class="decisions">
-<div><dt>Isolate the candidate</dt><dd>Reader opens the file for the requested edition on each call. A malformed candidate returns 503 while the current page still renders. The deployment tool owns the file switch and rollback, so the service can keep its bundle directory read-only.</dd></div>
+<div><dt>Keep the current guide available</dt><dd>Reader opens the file for the requested edition on each call. A malformed candidate returns 503 while the current page still renders. The deployment tool owns the file switch and rollback, so the service can keep its bundle directory read-only.</dd></div>
 <div><dt>Check the rendered page</dt><dd>Valid JSON alone can’t tell me whether the page will render. Both check endpoints run the same template used for the page. Try <strong>Embedded HTML</strong> to see how Go escapes the markup so readers see it as text.</dd></div>
-<div><dt>Separate identity from trust</dt><dd>In <strong>Unexpected digest</strong>, the edited guide renders and returns 200. The simulated deployment rejects it because the bytes differ from the expected release. A matching hash is only useful if the reference came from a trusted source.</dd></div>
+<div><dt>Check which file arrived</dt><dd>In <strong>Unexpected digest</strong>, the edited guide renders and returns 200. The simulated deployment rejects it because the bytes differ from the expected release. A matching hash is only useful if the reference came from a trusted source.</dd></div>
 <div><dt>Keep access local</dt><dd>A Unix socket lets a local client reach Reader without an open TCP port. That puts access control on the socket’s parent directory. Only trusted clients should have access to it.</dd></div>
 </dl>
 <p class="related">Reader checks content. <a href="anchorholt.html">Anchorholt checks whether the replacement container fits →</a></p>
