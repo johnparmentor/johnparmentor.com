@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-revision = "8f0a3aecc829a7e745382e207439d332f269a173"
+revision = "8cd33a49f708e913cab791c49eea5e9e009508dc"
 site = Path(__file__).parent / "site"
 
 
@@ -24,12 +24,13 @@ def write(name, content):
     (site / name).write_bytes(content.encode("utf-8"))
 
 
-scripts = ["replay", "events", "anomalies", "occupancy", "history", "dashboard"]
+scripts = ["replay", "events", "anomalies", "occupancy", "compare", "comparison", "history", "dashboard"]
 html = read("index.html").replace("mark.svg", "sentinel.svg").replace("style.css", "sentinel.css")
 start = html.index('    <input id="file"')
 end = html.index("  </div>", start)
 html = (html[:start] + '    <button id="find" aria-haspopup="dialog">Anomalies</button>\n'
-        '    <span>Find short bursts above each frequency’s usual level</span>\n' + html[end:])
+        '    <button id="compare" aria-haspopup="dialog">Compare</button>\n'
+        '    <span>Explore bursts and changes over time</span>\n' + html[end:])
 for name in ["recording", *scripts]:
     html = html.replace(f'  <script defer src="{name}.js"></script>\n', "")
 html = html.replace("</head>", '  <script defer src="sentinel.js"></script>\n</head>')
