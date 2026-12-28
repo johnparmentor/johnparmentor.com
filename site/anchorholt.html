@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anchorholt · Deployment preflight | John Armentor</title>
-<meta name="description" content="Replace demo-site while demo-api keeps running. Adjust resource limits to compare two strategies using reports from the Anchorholt CLI.">
+<meta name="description" content="Can your server start a new container before stopping the old one? Anchorholt checks a proposed update offline using a host snapshot and your deployment configuration.">
 <link rel="canonical" href="https://johnparmentor.com/anchorholt">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -21,7 +21,7 @@
 <div class="mast">
 <p class="tag">Anchorholt</p>
 <h1>Deployment preflight</h1>
-<p class="brief">Replace demo-site while demo-api keeps running. Adjust resource limits to compare two strategies using reports from the Anchorholt CLI.</p>
+<p class="brief">Can you start the new container before you stop the old one? Anchorholt checks whether both versions fit alongside everything else on the server. You can run it in CI without giving the runner access to that machine.</p>
 <a class="design-link" href="#engineering">Architecture &amp; decisions ↓</a>
 </div>
 <p id="loading" hidden>Opening preflight reports…</p>
@@ -40,7 +40,7 @@
 <thead><tr><th>Resource</th><th>Host</th><th>Candidate</th></tr></thead>
 <tbody id="inputs"></tbody>
 </table>
-<p>Host limits exclude system reserves. The candidate replaces the site. Each running service reserves 250 mCPU, 128 MiB of memory, 16 tasks and 16 MiB of scratch space.</p>
+<p>The site and API share one server. The API stays up while you replace the site. <strong>Host</strong> shows the budget left after system reserves. <strong>Candidate</strong> shows the limits for the new site.</p>
 </section>
 <section class="decision">
 <div class="strategies" role="group" aria-label="Inspect a strategy">
@@ -67,7 +67,8 @@
 
 <section class="engineering" id="engineering" aria-labelledby="design-title">
 <h2 id="design-title">How Anchorholt works</h2>
-<p>A host can have room for the current site and its replacement at different times, yet run out of memory when both start together. I wanted to catch that failure before stopping a service.</p>
+<p>I wanted to check an update on a single Linux server without changing how I deploy. If you use Docker Compose or Podman, Anchorholt can read the limits for one service from rendered Compose JSON or a Quadlet <code>.container</code> file. You can also supply an Anchorholt manifest.</p>
+<p>The CLI compares those limits with a snapshot of the server’s capacity and running services. It shows how much CPU, memory, task capacity and scratch space each strategy needs before you start a single container.</p>
 <figure>
 <figcaption>Architecture / Offline capacity check</figcaption>
 <ol class="route-map" aria-label="Two inputs to the update planner">
@@ -78,9 +79,9 @@
 </figure>
 <h3>Engineering decisions</h3>
 <dl class="decisions">
-<div><dt>Budget for the peak</dt><dd>In <strong>Overlap deficit</strong>, the API and site each reserve 128 MiB. Starting a second site brings the total to 384 MiB. On a 300 MiB host, checking only the final 256 MiB would miss the 84 MiB shortfall.</dd></div>
-<div><dt>Keep downtime explicit</dt><dd>Stopping the old site first frees 128 MiB but interrupts service. The comparison shows that option without turning a refused overlap into a passing exit code. A pipeline that follows the exit code will stop and leave that choice to the operator.</dd></div>
-<div><dt>Plan offline</dt><dd>Declared limits give the same result for the same inputs, even on a CI runner with no host access. A snapshot can go stale. The planner checks the supplied generation, but the deployment system still needs to recheck live state and reserve capacity before starting the replacement.</dd></div>
+<div><dt>Budget for the peak</dt><dd>In <strong>Overlap deficit</strong>, the site and API each reserve 128 MiB. They fit in 300 MiB. For a moment during the update, a second copy of the site brings the total to 384 MiB. That’s where the 84 MiB shortfall comes from.</dd></div>
+<div><dt>Keep downtime explicit</dt><dd>Select <strong>Stop first</strong> and the peak drops to 256 MiB. The trade-off is an outage while the new site starts. I kept the CLI exit code tied to the overlap check so a pipeline won’t treat downtime as an acceptable fallback by default.</dd></div>
+<div><dt>Plan offline</dt><dd>A live memory graph tells you what the server is using right now. Anchorholt adds up what each service is allowed to use. That’s a conservative check, and the snapshot can go stale. The deployment tool still needs to recheck the server and reserve capacity before it starts the new container.</dd></div>
 </dl>
 <p class="related">A workload can fit and still serve a broken release. <a href="reader.html">Explore how Anchorholt Reader checks the documentation bundle →</a></p>
 </section>
