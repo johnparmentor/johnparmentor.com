@@ -1,0 +1,63 @@
+name: Publish Pages
+on:
+  workflow_run:
+    workflows: [Website]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: Previously verified full commit SHA to rehearse in preview only
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: cloudflare-pages-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'johnparmentor/johnparmentor.com' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.workflow_id == 470908977 &&
+       github.event.workflow_run.head_repository.id == 1514407248 &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_sha == github.sha &&
+       github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: cloudflare-pages
+    permissions:
+      contents: read
+      actions: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check approved publisher and workflow revisions
+        env:
+          APPROVED_PUBLISHER: ${{ vars.APPROVED_PUBLISHER }}
+        run: |
+          set -euo pipefail
+          actual=$(git ls-tree -r HEAD -- .github/workflows .github/pages | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$APPROVED_PUBLISHER" || { echo 'Review publisher changes before releasing'; exit 1; }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked Pages CLI without lifecycle scripts
+        working-directory: .github/pages
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify main and publish through preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 -ISB .github/pages/publish.py publish
