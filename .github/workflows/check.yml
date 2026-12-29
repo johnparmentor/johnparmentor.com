@@ -16,4 +16,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -ISB test_site.py
-      - run: node --check site/site.js
+      - run: python3 -ISB .github/pages/publish.py check
+      - run: python3 -ISB .github/pages/test_publish.py
